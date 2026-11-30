@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="change_server" android:enabled="true"
+        android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/sc_server" android:shortcutLongLabel="@string/sc_server">
+        <intent android:action="android.intent.action.VIEW"
+            android:targetPackage="su.lbs.lchat.custom" android:targetClass="su.lbs.lchat.HostActivity">
+            <extra android:name="change" android:value="true" />
+        </intent>
+    </shortcut>
+</shortcuts>

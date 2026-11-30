@@ -1,0 +1,2 @@
+-keepclassmembers class su.lbs.lchat.NativeBridge { @android.webkit.JavascriptInterface <methods>; }
+-keepattributes JavascriptInterface

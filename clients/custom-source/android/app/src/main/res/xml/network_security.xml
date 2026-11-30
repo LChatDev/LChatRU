@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LChat Custom: the server is chosen by the user. HTTP is allowed by the platform so home/LAN servers work;
+     the app itself only accepts http:// for LAN hosts (HostStore.isLan) and warns before saving one. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors><certificates src="system" /></trust-anchors>
+    </base-config>
+</network-security-config>

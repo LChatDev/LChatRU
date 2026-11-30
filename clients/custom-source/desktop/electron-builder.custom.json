@@ -1,0 +1,63 @@
+{
+  "appId": "su.lbs.lchat.custom.desktop",
+  "productName": "LChat Custom",
+  "copyright": "LChat",
+  "extraMetadata": {
+    "name": "lchat-desktop-custom",
+    "productName": "LChat Custom",
+    "description": "LChat Custom — мессенджер для своего сервера"
+  },
+  "files": [
+    "main.cjs",
+    "policy.cjs",
+    "flavor.cjs",
+    "flavor-custom.json",
+    "host.cjs",
+    "preload.cjs",
+    "picker-preload.cjs",
+    "picker.html",
+    "host-preload.cjs",
+    "host-picker.html",
+    "desktop-shim.js",
+    "icon.png",
+    "icon.ico",
+    "assets/**/*",
+    "package.json"
+  ],
+  "directories": {
+    "output": "dist-custom"
+  },
+  "electronLanguages": [
+    "ru",
+    "en-US"
+  ],
+  "win": {
+    "target": [
+      "portable",
+      "nsis"
+    ],
+    "icon": "icon.ico",
+    "signAndEditExecutable": true,
+    "executableName": "LChatCustom"
+  },
+  "portable": {
+    "artifactName": "LChatCustom-${version}-Windows-x64-portable.exe"
+  },
+  "nsis": {
+    "artifactName": "LChatCustom-${version}-Windows-x64-Setup.exe",
+    "oneClick": false,
+    "perMachine": false,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "LChat Custom",
+    "installerIcon": "icon.ico",
+    "uninstallerIcon": "icon.ico",
+    "runAfterFinish": true,
+    "installerLanguages": [
+      "ru_RU"
+    ],
+    "language": "1049",
+    "multiLanguageInstaller": false
+  }
+}

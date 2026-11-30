@@ -1,0 +1,13 @@
+{
+  "name": "lchat-desktop-custom",
+  "productName": "LChat Custom",
+  "version": "1.0.4",
+  "description": "LChat Custom — мессенджер для своего сервера",
+  "author": "LChat",
+  "license": "GPL-3.0-only",
+  "main": "main.cjs",
+  "devDependencies": {
+    "electron": "45.4.1",
+    "electron-builder": "26.18.0"
+  }
+}

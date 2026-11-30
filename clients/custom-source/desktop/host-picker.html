@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; font-src 'self'; script-src 'unsafe-inline'">
+<title>LChat Custom</title>
+<style>
+@font-face{font-family:Pixel;src:url(assets/lx/fonts/PressStart2P.ttf) format('truetype');font-display:swap}
+@font-face{font-family:Plex;src:url(assets/lx/fonts/IBMPlexMono-Regular.ttf) format('truetype');font-display:swap}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#070C26;color:#E9EEFF;font:14px/1.45 Plex,ui-monospace,Consolas,monospace}
+body{display:flex;flex-direction:column}
+main{flex:1;overflow:auto;padding:36px 22px 28px}
+.brand{display:flex;align-items:center;gap:16px;margin-bottom:26px}
+.mark{width:56px;height:56px;background:#0433C4;border:2px solid #3F6BFF;box-shadow:4px 4px 0 #02040F;display:flex;align-items:center;justify-content:center;font:20px Pixel;color:#fff}
+h1{margin:0;font:18px Pixel;letter-spacing:.04em}
+.sub{margin:8px 0 0;font:10px Pixel;color:#3F6BFF;letter-spacing:.08em}
+.intro{margin:0 0 22px;color:#E9EEFF}
+.card{background:#0B1440;border:2px solid #1D2B6B;box-shadow:4px 4px 0 #02040F;padding:16px 20px 20px;margin-bottom:16px}
+label{display:block;font:9px Pixel;color:#8C9AD6;letter-spacing:.08em;margin-bottom:10px}
+input[type=text]{width:100%;background:#070C26;border:2px solid #3F6BFF;color:#fff;font:16px Plex,monospace;padding:12px;outline:none}
+input[type=text]:disabled{opacity:.6}
+.hint{margin:10px 0 16px;font-size:12px;color:#8C9AD6}
+button{font:11px Pixel;color:#fff;letter-spacing:.04em;border:2px solid #3F6BFF;background:#0433C4;box-shadow:4px 4px 0 #02040F;padding:14px 18px;cursor:pointer;width:100%;text-align:left}
+button:hover{filter:brightness(1.08)}
+button{line-height:1.55}
+button:disabled{opacity:.6;cursor:default}
+button.alt{background:#0E1A52;border-color:#24357F}
+button.stay{background:#0B1440;border-color:#1D2B6B;margin-top:10px}
+#go{margin-top:0}
+.cap{font:9px Pixel;color:#8C9AD6;letter-spacing:.08em;margin:26px 0 10px}
+#recent button{margin-bottom:8px;font:13px Plex;text-transform:none;letter-spacing:0}
+.status{margin:0 0 16px;font-size:13px;white-space:pre-wrap}
+.status.err{color:#FF5A6E} .status.ok{color:#3DDC84} .status.warn{color:#FFC857} .status.muted{color:#8C9AD6}
+.now{margin:8px 0 0;font-size:13px}
+.foot{margin-top:26px;font-size:11px;color:#56609A}
+.dialog{position:fixed;inset:0;background:#02040Fbb;display:flex;align-items:center;justify-content:center;padding:24px}
+.dialog{overflow:auto}
+.dialog .box{width:100%;background:#0B1440;border:2px solid #FFC857;box-shadow:6px 6px 0 #02040F;padding:20px;max-width:440px}
+.dialog h2{font:11px Pixel;margin:0 0 12px;color:#FFC857}
+.dialog p{margin:0 0 16px;font-size:13px}
+.row{display:flex;gap:10px}
+.row button{width:auto;flex:1}
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">
+    <div class="mark">L</div>
+    <div><h1>LCHAT</h1><div class="sub">CUSTOM</div></div>
+  </div>
+  <p class="intro">Подключитесь к своему серверу LChat: на хостинге, на домашнем ПК или в локальной сети.</p>
+  <div class="card">
+    <label for="addr">АДРЕС СЕРВЕРА</label>
+    <input id="addr" type="text" spellcheck="false" placeholder="chat.example.com" autofocus>
+    <p class="hint">Можно указать порт и папку: 192.168.1.10:8080 или example.com/lchat. Префикс https:// добавится сам, http:// — только для локальной сети.</p>
+    <button id="go" type="button">ПОДКЛЮЧИТЬСЯ ▶</button>
+  </div>
+  <p id="status" class="status muted" hidden></p>
+  <div id="current" hidden>
+    <p class="now" id="now"></p>
+    <button class="stay" id="stay" type="button">◀ ОСТАТЬСЯ НА ЭТОМ СЕРВЕРЕ</button>
+  </div>
+  <div class="cap">БЫСТРЫЙ ВЫБОР</div>
+  <div id="recent"></div>
+  <p class="foot">Сервер должен быть установлен из репозиториев LChatDev (LChat / LChatRU / LChatHost+LChatWeb). Звонки идут через TURN, который настроен на вашем сервере.</p>
+</main>
+<div id="warn" class="dialog" hidden>
+  <div class="box">
+    <h2>Незащищённое соединение</h2>
+    <p id="warn-text"></p>
+    <div class="row">
+      <button class="alt" id="warn-no" type="button">Отмена</button>
+      <button id="warn-yes" type="button">Всё равно подключиться</button>
+    </div>
+  </div>
+</div>
+<script>
+const statusEl = document.getElementById('status');
+const addr = document.getElementById('addr');
+const go = document.getElementById('go');
+let busy = false, pending = null, canCancel = false;
+function say(msg, kind) { statusEl.hidden = !msg; statusEl.className = 'status ' + (kind || 'muted'); statusEl.textContent = msg || ''; }
+function setBusy(b) { busy = b; go.disabled = b; addr.disabled = b; go.textContent = b ? 'ПРОВЕРЯЮ…' : 'ПОДКЛЮЧИТЬСЯ ▶'; }
+async function render() {
+  const s = await window.host.state();
+  canCancel = !!s.current;
+  document.getElementById('current').hidden = !s.current;
+  if (s.current) document.getElementById('now').textContent = 'Сейчас: ' + s.currentLabel;
+  const box = document.getElementById('recent'); box.textContent = '';
+  for (const item of s.recent) {
+    const b = document.createElement('button'); b.className = 'alt'; b.type = 'button';
+    b.textContent = item.label + (item.official ? '  · официальный' : '');
+    b.onclick = () => { addr.value = item.base; connect(); };
+    if (!item.official) b.oncontextmenu = async e => { e.preventDefault(); if (confirm('Убрать из списка?\n' + item.label)) { await window.host.forget(item.base); render(); } };
+    box.append(b);
+  }
+}
+async function connect() {
+  if (busy) return;
+  const raw = addr.value.trim();
+  if (!raw) { say('Введите адрес сервера.', 'err'); return; }
+  setBusy(true); say('Проверяю…', 'muted');
+  const r = await window.host.check(raw);
+  setBusy(false);
+  if (!r.ok) { say('✖ ' + r.error, 'err'); return; }
+  if (r.found.http) {
+    pending = r.found;
+    document.getElementById('warn-text').textContent = 'Сервер ' + r.found.label + ' работает по HTTP. Пароль, сообщения и файлы будут передаваться без шифрования — используйте только в своей домашней сети.';
+    document.getElementById('warn').hidden = false;
+    return;
+  }
+  say('✔ Подключено: ' + r.found.name + ' · ' + r.found.label, 'ok');
+  await window.host.confirm(r.found);
+}
+document.getElementById('warn-no').onclick = () => { document.getElementById('warn').hidden = true; pending = null; };
+document.getElementById('warn-yes').onclick = async () => {
+  document.getElementById('warn').hidden = true;
+  if (pending) { say('✔ Подключено: ' + pending.name + ' · ' + pending.label, 'ok'); await window.host.confirm(pending); pending = null; }
+};
+go.onclick = connect;
+addr.addEventListener('keydown', e => { if (e.key === 'Enter') connect(); });
+document.getElementById('stay').onclick = () => window.host.cancel();
+addEventListener('keydown', e => { if (e.key === 'Escape' && canCancel) window.host.cancel(); });
+render();
+</script>
+</body>
+</html>
