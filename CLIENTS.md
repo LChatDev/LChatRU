@@ -1,44 +1,37 @@
-# Current LChat applications / Актуальные приложения LChat
+# Current LChat apps / Актуальные приложения
 
-Published 2026-11-28. Owner-supplied files published unchanged. / Предоставленные владельцем файлы опубликованы без пересборки.
+Update / Обновление: 2026-11-30. Owner-supplied binaries, published without rebuilding or repacking. / Бинарники предоставлены владельцем, опубликованы без пересборки и перепаковки.
 
-## Android
+## Android 2.6
 
-[GitHub release](https://github.com/LChatDev/LChat/releases/tag/android-2.4-code240)
+[GitHub release](https://github.com/LChatDev/LChat/releases/tag/android-2.6-code260)
 
-- LChat.apk — 489.9 KB; SHA-256 `4e9fa5836b4c3f10fa13374f933983d862ef8c0d4447572de7cac804b0b55f68`
-  Version / Версия: 2.4, code 240. Android 7.0+ / API 24.
+- LChat.apk — 510788 bytes; SHA-256 `d57b439ec61e0c3cb842671efad4de59dfa3cc04da9c79e34a344c5c1f7cce1a`
 
-## Custom — user-hosted servers / свой сервер
+## Custom Android 1.5
 
-[GitHub release](https://github.com/LChatDev/LChat/releases/tag/android-custom-1.3-code13)
+[GitHub release](https://github.com/LChatDev/LChat/releases/tag/android-custom-1.5-code15)
 
-- LChatCustom.apk — 500.1 KB; SHA-256 `62f11c73e9da30b5cef4112909025adfc640275d42e605bbe75014614fc3f45c`
-  Version / Версия: 1.3-custom (2.4), code 13. Android 7.0+ / API 24.
+- LChatCustom.apk — 521244 bytes; SHA-256 `43ddabe9fd76caef1c1ba15247b746310da8aecf715fe2c90ecfeab81688d5d7`
 
-## Windows — installer and portable / установщик и без установки
+## Windows 1.0.2
 
-[GitHub release](https://github.com/LChatDev/LChat/releases/tag/windows-2026.11.28)
+[GitHub release](https://github.com/LChatDev/LChat/releases/tag/windows-1.0.2)
 
-- LChat-Windows-Setup.zip — 107.9 MB; SHA-256 `232527dc5439fb03bd90df724d27fb25d6f371b6c0ec3bc4e7197645e56c3320`
-- LChat-Windows-Portable.zip — 97.9 MB; SHA-256 `ab6e7f852df0cb76d761a385a469da96e3b0e4c76fee859483af0a43545a0833`
+- LChat-Windows-Setup.zip — 113115635 bytes; SHA-256 `31607185907f156ab57ea6673fb573d05395cc92b36c855e309b2ff8d0ce3a3c`
+- LChat-Windows-Portable.zip — 102653589 bytes; SHA-256 `0d80fcbd3fa926daf149f3dde2437922db6d59ade7f549678d00bbc494c9ecd6`
+
+## Custom Windows 1.0.2
+
+[GitHub release](https://github.com/LChatDev/LChat/releases/tag/windows-custom-1.0.2)
+
+- LChatCustom-Windows-Setup.zip — 113115699 bytes; SHA-256 `4756aab946d47c8bf96d60ba1f6c7d106e49193a1334c8dd1a6d49c982b995dd`
+- LChatCustom-Windows-Portable.zip — 102624682 bytes; SHA-256 `fe5d7e6c8d19bb0e1370d713a5b9393df4799e938b252f588f65b86f4097ac39`
 
 [Website / Сайт](https://chat.lbs.su/application.php) · [Custom / Свой сервер](https://chat.lbs.su/application.php?branch=userhosts)
 
-Windows files are ZIP archives. Extract the installer EXE to install, or extract the portable ZIP and run its EXE without installation. / Windows-файлы находятся в ZIP: распакуйте и запустите EXE установщика либо переносной версии.
+Extract Windows ZIP files before starting the installer or portable EXE. Custom is a separate supplied app for user-hosted servers; the builder describes server selection at first launch and via the tray. Android packages/signatures match the preceding supplied versions (regular code260, Custom code15, min API24).
 
-Custom has a separate package and can coexist with regular LChat. Android signatures match the previous supplied builds. / Custom имеет отдельный пакет и устанавливается рядом с обычным LChat. Подписи Android совпадают с предыдущими предоставленными версиями.
+The builder reports a New Year theme in these apps and fixes for missing Windows files in 1.0.2. These are builder claims, not independent runtime results. ZIP integrity, PE headers, APK metadata/signatures and published hashes are verified. Windows installation, calls, notifications and physical-device behavior were not independently tested; matching source was not supplied. The website theme was not changed by this binary update.
 
-Archive integrity, APK metadata/signatures, Windows PE headers and published hashes were checked. Corresponding source was not supplied. Calls, installation and runtime behavior were not tested in these supplied binaries; historical source/test reports do not establish their behavior. / Проверены целостность архивов, метаданные и подписи APK, PE-заголовки EXE и контрольные суммы публикаций. Соответствующие исходники не предоставлены. Установка, звонки и работа именно этих бинарников здесь не проверялись.
-
-
-## LChat Custom for Windows / Свой сервер на ПК
-
-[GitHub release](https://github.com/LChatDev/LChat/releases/tag/windows-custom-2026.11.28) · [Website / Сайт](https://chat.lbs.su/application.php?branch=userhosts)
-
-- [LChatCustom-Windows-Setup.zip](https://data.lbs.su/lchat-apps/userhosts/windows/LChatCustom-Windows-Setup.zip?v=20261128) · 113109258 bytes · SHA-256 `2a14f8d200b6ff4a881e43be2c54931aa588a8c5b145056fa2e6a9389f1970aa`
-- [LChatCustom-Windows-Portable.zip](https://data.lbs.su/lchat-apps/userhosts/windows/LChatCustom-Windows-Portable.zip?v=20261128) · 102618048 bytes · SHA-256 `4d4d749cdbc5c2d18486ec90ec825cc8aa3825c10207e979511f22236a7bd0a1`
-
-Owner-supplied ZIPs published without rebuilding or repacking. Extract and run the installer or portable EXE. The builder describes a separate installation alongside LChat, a server-address prompt at first launch, and a Change server item in the tray. Those runtime behaviors, calls and notifications were not independently tested here; target Windows-device compatibility is not confirmed. Archive integrity, PE headers and published hashes were checked. Matching source was not supplied.
-
-Архивы предоставлены владельцем и опубликованы без изменений. Распакуйте ZIP и запустите EXE. По описанию сборщика, Custom ставится рядом с обычным LChat, запрашивает адрес сервера и позволяет менять его через трей. Работа этих функций, звонков и уведомлений здесь независимо не проверялась; совместимость на целевых Windows-устройствах не подтверждена. Проверены архивы, PE-заголовки и контрольные суммы. Соответствующие исходники не предоставлены.
+Распакуйте Windows ZIP перед запуском EXE. Custom предназначен для своих серверов; по описанию сборщика, сервер выбирается при первом запуске и меняется через трей. Подписи APK совпадают с предыдущими сборками. По сообщению сборщика, добавлена новогодняя тема и исправлена некомплектность Windows в 1.0.2. Независимая проверка запуска, звонков и уведомлений здесь не выполнялась. Проверены целостность архивов, PE-заголовки, метаданные и подписи APK, контрольные суммы публикаций. Соответствующие исходники не предоставлены. Тема сайта этим обновлением не менялась.
