@@ -12,6 +12,15 @@ try{
  $data=str_contains(strtolower($_SERVER['CONTENT_TYPE']??''),'application/json')?json_decode($raw,true):$_POST;if(!is_array($data))fail(400,'Expected JSON or form fields.');
  $action=$_GET['action']??$data['action']??'create';
  $principal=captcha_site_auth($data);
+ if($action==='page'||$action==='createPage'){
+  $page=captcha_page_create($data,$principal);
+  if(($data['format']??'')==='html'){
+   header('Content-Type: text/html; charset=utf-8');header('X-Captcha-Verification-ID: '.$page['verification_id']);echo $page['html'];exit;
+  }
+  result($page);
+ }
+ if($action==='statusPage')result(captcha_page_status($data,$principal));
+ if($action==='verifyPage')result(captcha_page_status($data,$principal,true));
  if($action==='create')result(captcha_public_create($data,$principal));
  if($action==='verify'||$action==='check')result(captcha_public_verify($data,$principal));
  if($action==='recreate')result(captcha_public_recreate($data,$principal));

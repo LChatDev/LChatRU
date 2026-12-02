@@ -15,3 +15,13 @@ Require all granted
     Header always set Content-Security-Policy "frame-ancestors https: http://localhost:* http://127.0.0.1:*"
   </IfModule>
 </Files>
+
+<FilesMatch "^(ghost|pages)\.php$">
+  Require all denied
+</FilesMatch>
+<Files "page.php">
+  <IfModule mod_headers.c>
+    Header always unset X-Frame-Options
+    Header always set Content-Security-Policy "default-src 'self'; img-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors https: http:"
+  </IfModule>
+</Files>

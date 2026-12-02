@@ -87,5 +87,157 @@
     ],
     "sha256": "33a98c432cd55967ea3a6d2d76204c8c056e1b25c1facd07305c191eed74b405",
     "redistribution": "not-bundled-in-public-repositories"
+  },
+  {
+    "file": "ZHIROK TYPEFACE.otf",
+    "family": "ZHIROK TYPEFACE",
+    "alphabets": [
+      "latin",
+      "cyrillic"
+    ],
+    "sha256": "4a4b7ec34d969c0b4c203233edc31c011e97dd553548e66be5316581b187925e",
+    "redistribution": "not-bundled-in-public-repositories"
+  },
+  {
+    "file": "ZHIROK TYPEFACE.ttf",
+    "family": "ZHIROK TYPEFACE",
+    "alphabets": [
+      "latin",
+      "cyrillic"
+    ],
+    "sha256": "09eb8d7d523321479842183122f7504a0aaa760339741493561ae1ccc33eba19",
+    "redistribution": "not-bundled-in-public-repositories"
+  },
+  {
+    "file": "Postertoaster.otf",
+    "family": "Postertoaster",
+    "alphabets": [
+      "latin",
+      "cyrillic"
+    ],
+    "sha256": "119b61d470c4aaf5ee0fbb8288e5d53cf4e6e0b7206a6bc9cccafa3b0ab8dde1",
+    "redistribution": "not-bundled-in-public-repositories"
+  },
+  {
+    "file": "PolinaFontEn-Regular.ttf",
+    "family": "Polina Font En",
+    "alphabets": [
+      "latin"
+    ],
+    "sha256": "7e38e4aaf53a59cbd56268fb08a3eac13333b85d94a2ac284d679160f128a50d",
+    "redistribution": "not-bundled-in-public-repositories"
+  },
+  {
+    "file": "RULER-XtraOblique.otf",
+    "family": "RULER XtraOblique",
+    "alphabets": [
+      "latin",
+      "cyrillic"
+    ],
+    "sha256": "509e59650bcf237ecb6c3455ef3844d4408778c1842278a44bcd7f208d12fc44",
+    "redistribution": "not-bundled-in-public-repositories"
+  },
+  {
+    "file": "RULER-Normal.otf",
+    "family": "RULER Normal",
+    "alphabets": [
+      "latin",
+      "cyrillic"
+    ],
+    "sha256": "181b9498dea6d6d27fb71162845db90f09c178930658c36145066552ad31a569",
+    "redistribution": "not-bundled-in-public-repositories"
+  },
+  {
+    "file": "Null.otf",
+    "family": "Null",
+    "alphabets": [
+      "latin"
+    ],
+    "sha256": "2b64a31388c59d824e5e61a002208ea61faebecf82ddfa74a342afc4b59589f1",
+    "redistribution": "not-bundled-in-public-repositories"
+  },
+  {
+    "file": "Jauza.otf",
+    "family": "Unnamed",
+    "alphabets": [
+      "latin",
+      "cyrillic"
+    ],
+    "sha256": "550c2e160e4dd8b3b4ca78e5c33824a5d264d84d3fe8d561d30be30a2b1193b4",
+    "redistribution": "not-bundled-in-public-repositories"
+  },
+  {
+    "file": "Drabina-Outline.otf",
+    "family": "Drabina",
+    "alphabets": [
+      "latin",
+      "cyrillic"
+    ],
+    "sha256": "06c7d8ecfabcfec7f7c99beed8e8d6467ee09872d58035b8634c17e5b9457139",
+    "redistribution": "OFL-1.1"
+  },
+  {
+    "file": "kkontrabanda.ttf",
+    "family": "Kontrabanda",
+    "alphabets": [
+      "latin",
+      "cyrillic"
+    ],
+    "sha256": "ebc15676a2b0254791f8f2d6bd88b4314058043c79392d64d73c091d2c992b9d",
+    "redistribution": "not-bundled-in-public-repositories"
+  },
+  {
+    "file": "Cageroll-Cage.otf",
+    "family": "Cageroll",
+    "alphabets": [
+      "latin"
+    ],
+    "sha256": "d2c0a8c352039db7d86617d3acdd55dc611eb2c8107583579c2507e29ea1390b",
+    "redistribution": "not-bundled-in-public-repositories"
+  },
+  {
+    "file": "Cageroll-Roll.otf",
+    "family": "Cageroll",
+    "alphabets": [
+      "latin"
+    ],
+    "sha256": "ac56bcc8624e12ceb25c9f12d53ff8b30434b18d93bff7afdf747e283c147160",
+    "redistribution": "not-bundled-in-public-repositories"
+  },
+  {
+    "file": "Cageroll-Standard.otf",
+    "family": "Cageroll",
+    "alphabets": [
+      "latin"
+    ],
+    "sha256": "f6b15319a003522aaafc34860f6554059aa599ed96fa7a3c4f4bad4c087033a2",
+    "redistribution": "not-bundled-in-public-repositories"
+  },
+  {
+    "file": "gergel_font.ttf",
+    "family": "Gergel",
+    "alphabets": [
+      "cyrillic"
+    ],
+    "sha256": "9cd5471104c5d0306d144c64cd774363dd6708b75823826556baf0970e4fca02",
+    "redistribution": "OFL-1.1"
+  },
+  {
+    "file": "gergel_font.otf",
+    "family": "Gergel",
+    "alphabets": [
+      "cyrillic"
+    ],
+    "sha256": "c142555928fa68b29d874fe16704cc254d8e9c5658edbde7b1ceb659258f008f",
+    "redistribution": "OFL-1.1"
+  },
+  {
+    "file": "KVADRAT.ttf",
+    "family": "KVADRAT",
+    "alphabets": [
+      "cyrillic"
+    ],
+    "sha256": "99563ae7fba033b41ec823ad5a0c0f0654a83e5793df866aa6e1b7d09072f3ce",
+    "redistribution": "not-bundled-in-public-repositories"
   }
 ]

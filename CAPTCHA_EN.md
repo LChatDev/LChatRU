@@ -50,3 +50,32 @@ Use `data-type="sequence"` in HTML or `{"type":"sequence"}` in the API. Each cha
 Submit the current answer with the same CaptchaKey. Intermediate correct answers return `verified:false`, `stage_passed:true`, and `next` (image_url, prompt, type, step, total and the unchanged key). Only the third correct answer returns `verified:true`. Forward next through your backend proxy and preserve the session/key binding across steps. Authorize the protected action only after verified:true.
 
 An incorrect answer consumes the entire attempt. Recreate resets all three tasks. The entire sequence expires after 10 minutes. Answers and completion are enforced on the server. Bots can use type:sequence with createCaptcha and submit each step through checkCaptcha, reading the next task from next.
+
+
+## GhostFont, supplied fonts and cURL pages
+
+`type:ghost` generates an animated random-dot illusion on the PHP server. Six letters emerge from opposing motion; no answer or letter mask is sent to JavaScript. This is an independent implementation of the concept described at https://ghostfont.org/, not an external-service integration or a guarantee against automated recognition. The No animation button, `motion:false`, and prefers-reduced-motion provide alternatives.
+
+`type:sequence` combines static letters, pictures and GhostFont in random order. With motion:false it uses static letters and two different picture categories. The supplied-font catalog now has 25 files, validated by SHA-256, glyph coverage and GD rendering. Only explicitly OFL-licensed font binaries are included in public repositories; other supplied files remain on the hosting server. Missing catalog files are ignored.
+
+### Create a page and verification ID
+
+POST JSON to `index.php?action=page` with `X-Captcha-Secret` on your backend and body `{"type":"sequence"}`. The response includes verification_id, page_url, html and expires_in:600. Open page_url for the visitor or embed the returned HTML. Bind verification_id to this visitor's server session and protected action.
+
+```bash
+curl -sS -D captcha-headers.txt -o captcha.html \
+  'https://chat.lbs.su/apis/captcha/3hrdparty/index.php?action=page' \
+  -H "X-Captcha-Secret: $LCHAT_CAPTCHA_SECRET" \
+  -H 'Content-Type: application/json' \
+  --data '{"type":"sequence","format":"html"}'
+```
+
+With format:html, the response body is ready HTML and the ID is in the X-Captcha-Verification-ID header. The HTML embeds the hosted page; it contains no permanent secret. On Windows PowerShell use curl.exe, `$env:LCHAT_CAPTCHA_SECRET`, and `--data-binary '@request.json'` for a JSON file.
+
+### Verify by ID
+
+POST `index.php?action=verifyPage` with the same site secret and `{"verification_id":"CREATED_ID"}`. It returns verified:true once after all tasks pass. Before completion it returns false/pending; after consumption false/consumed. `action=statusPage` polls without consuming the result. IDs are bound to the creating site and expire after 10 minutes. A browser-provided ID or the response header alone is not proof: use the ID stored in the user's server session and consume it server-side.
+
+### Local development demo
+
+watch-demo.py restarts only its own PHP process at 127.0.0.1:18566 when public PHP/HTML/JS/CSS files change or PHP exits. The open page polls the local build identifier and reloads after changes. Requires Windows Python + certifi and PHP cURL; adjust the PHP path if necessary. Secrets and logs stay outside public. Never publish private/config.php.

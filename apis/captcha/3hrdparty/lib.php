@@ -4,8 +4,11 @@ if(!defined('LCHAT_INTERNAL')){http_response_code(404);exit;}
 require_once dirname(__DIR__,2).'/captcha.php';
 require_once __DIR__.'/sites.php';
 require_once __DIR__.'/grid.php';
+require_once __DIR__.'/ghost.php';
+require_once __DIR__.'/pages.php';
 function captcha_api_schema(): void {
     captcha_sites_schema();
+    captcha_pages_schema();
     db()->exec('CREATE TABLE IF NOT EXISTS captcha_api_series (id CHAR(30) PRIMARY KEY,owner CHAR(64) NOT NULL,steps TEXT NOT NULL,stage INTEGER NOT NULL,expires_at DATETIME NOT NULL,used_at DATETIME NULL)');
     db()->exec('CREATE TABLE IF NOT EXISTS captcha_api_keys (id CHAR(32) PRIMARY KEY,user_id INTEGER NOT NULL,label VARCHAR(80) NOT NULL,token_hash CHAR(64) NOT NULL UNIQUE,created_at DATETIME NOT NULL,revoked_at DATETIME NULL)');
     db()->exec('CREATE TABLE IF NOT EXISTS captcha_api_challenges (id CHAR(30) PRIMARY KEY,owner VARCHAR(80) NOT NULL,answer_hash CHAR(64) NOT NULL,alphabet VARCHAR(16) NOT NULL,credits VARCHAR(255) NOT NULL,expires_at DATETIME NOT NULL,used_at DATETIME NULL)');
@@ -30,9 +33,10 @@ function captcha_api_auth(): array {
 function captcha_api_create(string $owner,string $secret,array $data=[]): array {
     rate('captcha-api-owner:'.$owner,60,300);rate('captcha-api-ip:'.($_SERVER['REMOTE_ADDR']??'unknown'),120,300);
     captcha_api_cleanup();
-    $kind=$data['type']??'text';if(!is_string($kind)||!in_array($kind,['text','grid','random'],true))throw new DomainException('type must be text, grid or random.');
-    if($kind==='random')$kind=random_int(0,1)?'grid':'text';
-    $render=$kind==='grid'?captcha_grid_render($data['_grid_category']??null):captcha_render(($data['supports_cyrillic']??true)===true);
+    $kind=$data['type']??'text';if(!is_string($kind)||!in_array($kind,['text','grid','ghost','random'],true))throw new DomainException('type must be text, grid, ghost, sequence or random.');
+    if($kind==='random')$kind=['text','grid','ghost'][random_int(0,2)];
+    if($kind==='ghost'&&($data['motion']??true)===false)$kind='text';
+    $render=$kind==='grid'?captcha_grid_render($data['_grid_category']??null):($kind==='ghost'?captcha_ghost_render(($data['supports_cyrillic']??true)===true):captcha_render(($data['supports_cyrillic']??true)===true));
     $render['type']=$kind;$render['prompt']??=($render['alphabet']==='cyrillic'?'Введите 6 русских букв':'Введите 6 латинских букв');
     $id=(string)random_int(1,9);for($i=1;$i<30;$i++)$id.=(string)random_int(0,9);
     $dir=__DIR__.'/imgs';if(!is_dir($dir)&&!mkdir($dir,0750,true)&&!is_dir($dir))throw new RuntimeException('CAPTCHA image directory unavailable');
@@ -54,7 +58,7 @@ function captcha_api_create(string $owner,string $secret,array $data=[]): array 
             if(is_string($previous)&&preg_match('/^[0-9]{30}$/D',$previous))query('UPDATE captcha_api_challenges SET used_at=? WHERE id=? AND owner=?',[stamp(),$previous,$owner]);
         });
     }catch(Throwable $e){if(is_file($tmp))unlink($tmp);if(is_file($path))unlink($path);throw $e;}
-    return ['captcha_id'=>$id,'type'=>$render['type'],'prompt'=>$render['prompt']];
+    return ['captcha_id'=>$id,'type'=>$render['type'],'prompt'=>$render['prompt'],'credits'=>$render['credits']];
 }
 function captcha_api_verify(string $owner,string $secret,array $data): array {
     rate('captcha-api-verify:'.$owner,180,60);$id=captcha_api_id($data['captcha_id']??null);$answer=$data['answer']??null;
@@ -87,7 +91,7 @@ function captcha_public_create(array $data=[],string $principal='public'): array
     if(!preg_match('~^https?://[A-Za-z0-9.\[\]:_-]+(?:/[^\s]*)?$~D',$base))throw new RuntimeException('Set public_url in config.php');
     $secret=bin2hex(random_bytes(32));
     $created=captcha_api_create(hash('sha256',$principal.':'.$secret),$secret,$data);
-    return ['image_url'=>$base.'/apis/captcha/3hrdparty/imgs/img'.$created['captcha_id'],'CaptchaKey'=>$created['captcha_id'].'.'.$secret,'type'=>$created['type'],'prompt'=>$created['prompt']];
+    return ['image_url'=>$base.'/apis/captcha/3hrdparty/imgs/img'.$created['captcha_id'],'CaptchaKey'=>$created['captcha_id'].'.'.$secret,'type'=>$created['type'],'prompt'=>$created['prompt'],'credits'=>$created['credits']??[]];
 }
 function captcha_public_verify(array $data,string $principal='public'): array {
     rate('captcha-public-verify-ip:'.($_SERVER['REMOTE_ADDR']??'unknown'),180,60);
@@ -117,7 +121,7 @@ function captcha_series_create(array $data,string $principal): array {
     $secret=bin2hex(random_bytes(32));$owner=hash('sha256',$principal.':'.$secret);
     $childOwner=hash('sha256','series-child:'.$owner);$categories=['чашки','звёзды','сердца','ёлки','котиков','рыбок','цветы','домики','зонтики'];
     for($i=count($categories)-1;$i>0;$i--){$j=random_int(0,$i);[$categories[$i],$categories[$j]]=[$categories[$j],$categories[$i]];}
-    $tasks=[['type'=>'text'],['type'=>'grid','_grid_category'=>$categories[0]],['type'=>'grid','_grid_category'=>$categories[1]]];
+    $tasks=[['type'=>'text'],['type'=>'grid','_grid_category'=>$categories[0]],(($data['motion']??true)===false?['type'=>'grid','_grid_category'=>$categories[1]]:['type'=>'ghost'])];
     for($i=2;$i>0;$i--){$j=random_int(0,$i);[$tasks[$i],$tasks[$j]]=[$tasks[$j],$tasks[$i]];}
     $steps=[];
     try{
@@ -129,7 +133,7 @@ function captcha_series_create(array $data,string $principal): array {
 }
 function captcha_series_response(string $key,array $steps,int $stage): array {
     $task=$steps[$stage];$base=rtrim((string)(config()['public_url']??''),'/');
-    return ['CaptchaKey'=>$key,'image_url'=>$base.'/apis/captcha/3hrdparty/imgs/img'.$task['captcha_id'],'type'=>$task['type'],'prompt'=>$task['prompt'],'series'=>true,'step'=>$stage+1,'total'=>3];
+    return ['CaptchaKey'=>$key,'image_url'=>$base.'/apis/captcha/3hrdparty/imgs/img'.$task['captcha_id'],'type'=>$task['type'],'prompt'=>$task['prompt'],'series'=>true,'step'=>$stage+1,'total'=>3,'credits'=>$task['credits']??[]];
 }
 function captcha_series_claim(array $key): bool {
     return query('UPDATE captcha_api_series SET used_at=? WHERE id=? AND owner=? AND used_at IS NULL AND expires_at>?',[stamp(),$key['id'],$key['owner'],stamp()])->rowCount()===1;

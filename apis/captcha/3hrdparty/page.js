@@ -1,0 +1,1 @@
+(()=>{'use strict';const root=document.getElementById('captcha');if(!root)return;const url='page.php?id='+encodeURIComponent(root.dataset.pageId);LChatCaptcha.mount(root,{createUrl:url,verifyUrl:url,type:'sequence',onVerified(){document.getElementById('status').textContent='Готово! Вернитесь на сайт, который запросил проверку.';}});})();
