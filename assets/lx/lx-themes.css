@@ -1,3 +1,4 @@
+@import url("lena.css?v=20261202-1");
 /* LChat · темы «Аврора» (по умолчанию), «Ретро-терминал», «Минимал / жидкое стекло», «Windows XP»
    + выдвижное меню как в Telegram. Подключается последним; работает только при html[data-lx]. */
 @font-face{font-family:"LX Press Start";src:url(fonts/PressStart2P.ttf) format("truetype");font-display:swap}

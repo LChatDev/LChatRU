@@ -1,0 +1,128 @@
+/* Lena — inspired by the user's blue/white type specimen. All rules are opt-in. */
+@font-face{font-family:"Lena";src:url("fonts/Lena-Regular.woff") format("woff");font-style:normal;font-weight:400;font-display:swap}
+:root:root:root[data-lx="lena"]{
+ color-scheme:light;--lx-font:"Lena",-apple-system,"Segoe UI",sans-serif;--lx-head:var(--lx-font);
+ --lx-bg:#eaf7ff url("lena-wallpaper.svg") center/cover fixed;--lx-side:rgba(250,254,255,.96);--lx-side-line:#cee3ef;
+ --lx-header:rgba(250,254,255,.94);--lx-panel:#f9fdff;--lx-panel-line:#cee3ef;
+ --lx-text:#20333e;--lx-muted:#536d7c;--lx-accent:#087bb7;--lx-accent-2:#c61263;
+ --lx-hover:#e3f3fb;--lx-sel:#d9f0fd;--lx-sel-text:#133f58;
+ --lx-in:rgba(255,255,255,.96);--lx-in-text:#20333e;--lx-in-line:#c5e1f0;
+ --lx-out:#087bb7;--lx-out-text:#fff;--lx-out-meta:#d5efff;
+ --lx-input:#f6fcff;--lx-input-line:#accfe4;--lx-badge:#c61263;--lx-badge-text:#fff;
+ --lx-btn:#087bb7;--lx-btn-text:#fff;--lx-date:rgba(250,254,255,.94);--lx-date-text:#3e6074;
+ --lx-r:18px;--lx-r-bubble:20px;--lx-r-small:6px;--lx-r-av:50%;--lx-blur:blur(16px);--lx-shadow:0 3px 14px #2c83b00b;
+ --lx-drawer-head:#e1f3fc;--accent:#087bb7;--wa-accent:#087bb7;--wa-active:#d9f0fd;--tg-accent:#087bb7;
+ --text:#20333e;--text-secondary:#536d7c;--muted:#536d7c;--bg:#edf8ff;--panel:#f9fdff;--surface:#f9fdff;
+}
+.lx-swatch-lena{background:linear-gradient(125deg,#53bafa 25%,#f0fbff 26% 62%,#8cd4fb 63%)!important;box-shadow:inset 0 0 0 1px #8acbea!important;position:relative}
+.lx-swatch-lena:after{content:"";position:absolute;right:3px;top:3px;width:7px;height:7px;border:2px solid #e71d78;border-left-color:transparent;border-radius:50%}
+:root:root:root[data-lx="lena"] body{font-size:16px;background:var(--lx-bg)!important;color:#20333e!important}
+:root:root:root[data-lx="lena"] :is(button,input,textarea,select,.chat-row-name,.message-text,.message-author,.message-date,.mobile-nav-item,.settings-row-title,.settings-row-subtitle){font-family:var(--lx-font)!important}
+:root:root:root[data-lx="lena"] :is(.conversation,#active-chat,#messages){background:transparent!important}
+:root:root:root[data-lx="lena"] .conversation:before{display:none!important}
+:root:root:root[data-lx="lena"] .sidebar{box-shadow:4px 0 32px #3985b00a!important}
+:root:root:root[data-lx="lena"] :is(.sidebar-header,.chat-header){min-height:74px}
+:root:root:root[data-lx="lena"] :is(#chat-title,.sidebar-header h1){font:400 23px/1.2 var(--lx-font)!important;letter-spacing:-.02em;color:#20333e!important}
+:root:root:root[data-lx="lena"] #chat-subtitle{font-family:var(--lx-font)!important;font-size:14px;color:#536d7c!important}
+:root:root:root[data-lx="lena"] .search-box{min-height:46px;box-shadow:none!important;border-radius:24px!important}
+:root:root:root[data-lx="lena"] .search-box input{font-size:16px!important}
+:root:root:root[data-lx="lena"] .sidebar-tabs button{font-size:16px;min-height:46px;font-weight:400!important}
+:root:root:root[data-lx="lena"] .chat-row{margin:4px 8px;padding:12px!important;border-radius:16px!important;border:0!important}
+:root:root:root[data-lx="lena"] .chat-row-name{font-size:18px!important;line-height:1.3;font-weight:400!important}
+:root:root:root[data-lx="lena"] .chat-row-preview{font-size:15px!important;line-height:1.45}
+:root:root:root[data-lx="lena"] .chat-row-content{border:0!important}
+:root:root:root[data-lx="lena"] .avatar:is(.group,.violet,.mint,.peach,.blue){background:#d7effc!important;color:#126a96!important;border:1px solid #acd9ee!important;box-shadow:none!important;font:400 24px/1 var(--lx-font)!important}
+:root:root:root[data-lx="lena"] .message-bubble{font-size:17px!important;font-weight:400!important;line-height:1.55;border-radius:20px!important;box-shadow:0 2px 8px #237ca00b!important}
+:root:root:root[data-lx="lena"] .message-text{font-weight:400!important}
+:root:root:root[data-lx="lena"] .message.mine .message-bubble{background:#087bb7!important;color:#fff!important}
+:root:root:root[data-lx="lena"] .message.mine :is(.message-author,.message-text,.message-reply b){color:#fff!important}
+:root:root:root[data-lx="lena"] .message.mine .message-time{color:#d5efff!important}
+:root:root:root[data-lx="lena"] .message-date{font-size:13px;border:0!important}
+:root:root:root[data-lx="lena"] .composer{margin-bottom:10px;border-radius:24px!important;box-shadow:0 4px 24px #326f9a12!important;min-height:56px}
+:root:root:root[data-lx="lena"] .composer textarea{font-size:17px!important;box-shadow:none!important;border:0!important;outline:none!important;min-width:0}
+:root:root:root[data-lx="lena"] #composer .lce-editor{font:400 17px/1.5 var(--lx-font)!important;color:#20333e!important;border:0!important;box-shadow:none!important;background:transparent!important;min-width:0;padding:10px 4px!important}
+:root:root:root[data-lx="lena"] #composer .lce-editor:focus-visible{outline:none!important}
+:root:root:root[data-lx="lena"] #composer .lce-editor[data-empty="true"]:before{font-family:var(--lx-font)!important;color:#536d7c!important}
+:root:root:root[data-lx="lena"] #composer textarea:focus-visible{outline:none!important}
+:root:root:root[data-lx="lena"] #composer:focus-within{border-color:#087bb7!important;box-shadow:0 0 0 3px #087bb71c!important}
+:root:root:root[data-lx="lena"] :is(.send-button,#new-chat,#voice-record){background:#087bb7!important;color:white!important;box-shadow:0 3px 12px #087bb722!important;border-radius:50%!important}
+:root:root:root[data-lx="lena"] #empty-chat{position:relative;overflow:hidden;padding:32px;isolation:isolate}
+:root:root:root[data-lx="lena"] #empty-chat>:is(.empty-art,.eyebrow,p,.primary,.empty-features){display:block!important}
+:root:root:root[data-lx="lena"] .empty-art{width:100px;height:100px;margin:0 auto 30px;background:rgba(255,255,255,.9)!important;border:1px solid #c7e4f4!important;border-radius:34px!important;box-shadow:0 10px 40px #2383b017!important;transform:rotate(-7deg);position:relative}
+:root:root:root[data-lx="lena"] .empty-art>*{display:none!important}
+:root:root:root[data-lx="lena"] .empty-art:before{content:"L";position:absolute;inset:0;font:400 64px/100px var(--lx-font);color:#087bb7;text-align:center}
+:root:root:root[data-lx="lena"] .empty-art:after{content:"";display:block!important;position:absolute;right:-12px;top:-8px;width:32px;height:32px;border:4px solid #e71d78;border-left-color:transparent;border-radius:50%;background:none!important;box-shadow:none!important}
+:root:root:root[data-lx="lena"] #empty-chat.empty-chat h2{max-width:440px;margin:0 auto 16px;padding:0;background:transparent!important;border:0!important;color:#20333e!important;font:400 clamp(27px,2.7vw,38px)/1.2 var(--lx-font)!important;box-shadow:none!important;backdrop-filter:none!important;letter-spacing:-.025em}
+:root:root:root[data-lx="lena"] #empty-chat .eyebrow{font:400 12px/1.6 var(--lx-font);letter-spacing:.08em;color:#315d77!important;margin-bottom:16px}
+:root:root:root[data-lx="lena"] #empty-chat p{max-width:440px;font:400 17px/1.6 var(--lx-font)!important;color:#3e6074!important;margin:0 auto}
+:root:root:root[data-lx="lena"] #empty-chat .primary{font-size:17px;padding:13px 22px;min-height:48px;margin-top:24px;border-radius:24px!important;box-shadow:none!important}
+:root:root:root[data-lx="lena"] #empty-chat .empty-features{margin-top:24px;font:400 13px/1.6 var(--lx-font);color:#3e6074!important}
+:root:root:root[data-lx="lena"] #empty-chat :is(p,.eyebrow,.empty-features){color:#244355!important}
+:root:root:root[data-lx="lena"] .mobile-nav{background:rgba(249,253,255,.96)!important;border-color:#c5e1f0!important;border-radius:26px!important;box-shadow:0 5px 25px #337da01a!important}
+:root:root:root[data-lx="lena"] .mobile-nav-item{color:#536d7c!important}
+:root:root:root[data-lx="lena"] .mobile-nav-item.active{color:#086a9e!important;background:#d9f0fd!important;box-shadow:none!important}
+:root:root:root[data-lx="lena"] #weba-menu .lx-drawer-head{background:#e1f3fc!important;color:#20333e!important}
+:root:root:root[data-lx="lena"] #weba-menu .lx-me-sub{color:#3e6074!important}
+:root:root:root[data-lx="lena"] #weba-menu .lx-themes button{color:#3e6074!important;font-weight:400!important}
+:root:root:root[data-lx="lena"] #weba-menu .lx-themes button{min-height:56px;font-size:12px!important;line-height:1.3}
+:root:root:root[data-lx="lena"] #weba-menu .lx-me-name{font:400 22px/1.25 var(--lx-font)!important}
+:root:root:root[data-lx="lena"] #weba-menu .lx-themes-title{font:400 12px/1.4 var(--lx-font)!important;letter-spacing:.03em}
+:root:root:root[data-lx="lena"] #weba-menu>:is(button,a){font:400 17px/1.4 var(--lx-font)!important;color:#20333e!important;min-height:48px}
+:root:root:root[data-lx="lena"] #weba-menu .lx-drawer-head{padding:24px 18px 16px!important}
+:root:root:root[data-lx="lena"] #weba-menu .lx-themes button[aria-pressed="true"]{background:#087bb7!important;color:#fff!important;border-color:#087bb7!important}
+:root:root:root[data-lx="lena"] :is(.settings-section,.settings-card,.profile-card,.m-profile-card,.m-settings-card,.call-panel){background:#f9fdff!important;color:#20333e!important;border-color:#cee3ef!important;box-shadow:none!important}
+:root:root:root[data-lx="lena"] :is(.settings-row-title,.m-settings-title,.m-profile-name){color:#20333e!important;font-family:var(--lx-font)!important;font-weight:400!important}
+:root:root:root[data-lx="lena"] :is(.tools-dialog,.tools-reminder){background:#f9fdff!important;color:#20333e!important;font-family:var(--lx-font)!important;border-color:#accfe4!important}
+:root:root:root[data-lx="lena"] .tools-chat-button{background:#e1f3fc!important;color:#086b9f!important}
+:root:root:root[data-lx="lena"] .tools-schedule-button{color:#086b9f!important}
+:root:root:root[data-lx="lena"] :is(input,textarea,select){caret-color:#087bb7}
+:root:root:root[data-lx="lena"] :focus-visible{outline:2px solid #c61263!important;outline-offset:3px}
+:root:root:root[data-lx="lena"] :is(.cookie-notice,.cookie-notice p){background:#f9fdff!important;color:#3e6074!important;border-color:#cee3ef!important;font-family:var(--lx-font)!important}
+:root:root:root[data-lx="lena"] .cookie-notice button{background:#087bb7!important;color:white!important}
+/* Account entry echoes the blue-and-white specimen without copying its lettering. */
+:root:root:root[data-lx="lena"] #auth{background:#f4fbff!important;color:#20333e!important}
+:root:root:root[data-lx="lena"] .auth-story{background:#a5ddfa url("lena-wallpaper.svg") center/cover!important;color:#173c54!important;border-radius:0!important;box-shadow:none!important}
+:root:root:root[data-lx="lena"] .auth-story :is(h1,h1 span,.brand,.eyebrow,p,.story-footer){color:#173c54!important}
+:root:root:root[data-lx="lena"] .auth-story h1{font:400 clamp(48px,4.7vw,76px)/1.03 var(--lx-font)!important;letter-spacing:-.045em!important;max-width:100%;margin:24px 0!important}
+:root:root:root[data-lx="lena"] .brand-mark{background:#087bb7!important;color:#fff!important;box-shadow:none!important;font:400 30px/1 var(--lx-font)!important;border-radius:18px!important}
+:root:root:root[data-lx="lena"] .auth-side{background:#f9fdff!important}
+:root:root:root[data-lx="lena"] .auth-box{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;max-width:440px!important;width:100%!important}
+:root:root:root[data-lx="lena"] .auth-box h2{font:400 clamp(28px,2.8vw,38px)/1.2 var(--lx-font)!important;color:#20333e!important;letter-spacing:-.025em;opacity:1!important;filter:none!important;animation:none!important}
+:root:root:root[data-lx="lena"] .auth-box :is(p,label,.muted){color:#536d7c!important;font-family:var(--lx-font)!important;font-size:15px}
+:root:root:root[data-lx="lena"] .auth-box input{background:#eef8fe!important;color:#20333e!important;border:1px solid #b1d5e9!important;box-shadow:none!important;border-radius:14px!important;font-size:17px!important}
+:root:root:root[data-lx="lena"] .auth-box .tabs{border-color:#cee3ef!important}
+:root:root:root[data-lx="lena"] .auth-box .tabs button{color:#536d7c!important;background:transparent!important;font:400 17px/1.4 var(--lx-font)!important}
+:root:root:root[data-lx="lena"] .auth-box .tabs button.active{color:#087bb7!important;border-color:#087bb7!important}
+:root:root:root[data-lx="lena"] .auth-box .primary{background:#087bb7!important;color:#fff!important;box-shadow:none!important;font-size:18px!important}
+:root:root:root[data-lx="lena"] .auth-box :is(a,.forgot-link a){color:#087bb7!important}
+@media(min-width:1000px){
+ :root:root:root[data-lx="lena"] .auth-layout:not([hidden]){display:grid!important;grid-template-columns:1fr 1fr!important;min-height:100dvh}
+ :root:root:root[data-lx="lena"] .auth-story{display:flex!important;flex-direction:column;justify-content:space-between;padding:48px!important;min-width:0}
+ :root:root:root[data-lx="lena"] .auth-story{align-self:stretch;min-height:100dvh;height:100%;margin:0!important}
+ :root:root:root[data-lx="lena"] .auth-story .story-footer{gap:20px;align-items:center;font-size:13px}
+ :root:root:root[data-lx="lena"] .auth-story .story-content{margin:40px 0!important}
+ :root:root:root[data-lx="lena"] .auth-story .story-bubbles{display:none!important}
+ :root:root:root[data-lx="lena"] .auth-side{display:flex!important;align-items:center;justify-content:center;padding:40px!important}
+ :root:root:root[data-lx="lena"] .auth-box .auth-mini-brand{display:none!important}
+}
+@media(max-width:760px){
+ :root:root:root[data-lx="lena"] :is(.sidebar-header,.chat-header){min-height:64px}
+ :root:root:root[data-lx="lena"] .chat-row{margin:3px 6px;padding:10px!important}
+ :root:root:root[data-lx="lena"] #chat-title{font-size:19px!important}
+ :root:root:root[data-lx="lena"] .chat-actions{gap:0!important}
+ :root:root:root[data-lx="lena"] .chat-actions .icon-button{width:34px!important;min-width:34px!important;padding:4px!important}
+ :root:root:root[data-lx="lena"] .chat-actions .tools-chat-button{font-size:0!important;min-width:34px;min-height:40px;padding:4px}
+ :root:root:root[data-lx="lena"] .chat-actions .tools-chat-button:after{content:"✦";font:20px/1 var(--lx-font)}
+ :root:root:root[data-lx="lena"] .composer{margin-inline:8px!important;gap:6px;padding:7px!important}
+ :root:root:root[data-lx="lena"] .tools-schedule-button{font-size:0!important;min-width:36px;min-height:40px;padding:6px!important}
+ :root:root:root[data-lx="lena"] .tools-schedule-button:after{content:"◷";font:24px/1 var(--lx-font)}
+ :root:root:root[data-lx="lena"] .auth-layout:not([hidden]){background:#dff3ff url("lena-wallpaper.svg") center/cover fixed!important}
+ :root:root:root[data-lx="lena"] #auth:not([hidden]){background:#dff3ff url("lena-wallpaper.svg") center/cover fixed!important}
+ :root:root:root[data-lx="lena"] .auth-side{background:transparent!important}
+ :root:root:root[data-lx="lena"] .auth-box{padding:24px 20px!important;width:100%!important;max-width:440px!important;margin:auto!important;background:rgba(249,253,255,.9)!important;border-radius:24px!important}
+ :root:root:root[data-lx="lena"] .auth-mini-brand{font-family:var(--lx-font)!important;color:#173c54!important;font-size:27px!important}
+}
+@media(prefers-reduced-motion:no-preference){
+ :root:root:root[data-lx="lena"] .empty-art{animation:lena-hello .5s ease-out both}
+ @keyframes lena-hello{from{opacity:0;transform:translateY(12px) rotate(0)}to{opacity:1;transform:translateY(0) rotate(-7deg)}}
+}

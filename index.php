@@ -3,7 +3,7 @@
 <html lang="ru" data-pixel-theme>
 <script>try{if(localStorage.getItem('lchat-skin')==='telegram')document.documentElement.removeAttribute('data-pixel-theme')}catch(e){}</script>
 <script>try{var ap=JSON.parse(localStorage.getItem('lchat-appearance')||'{}');if(ap.theme!=='light')document.documentElement.setAttribute('data-lchat-theme','dark')}catch(e){try{document.documentElement.setAttribute('data-lchat-theme','dark')}catch(_){}}</script>
-<script>try{var lxT=localStorage.getItem('lchat-lx-theme');if(!lxT)lxT=localStorage.getItem('lchat-skin')==='telegram'?'telegram':'pixel';if(['classic','pixel','telegram'].indexOf(lxT)<0){document.documentElement.setAttribute('data-lx',lxT);document.documentElement.removeAttribute('data-pixel-theme')}}catch(e){}</script>
+<script>try{var requestedTheme=new URLSearchParams(location.search).get('theme');if(requestedTheme==='lena')localStorage.setItem('lchat-lx-theme','lena');var lxT=localStorage.getItem('lchat-lx-theme');if(!lxT)lxT=localStorage.getItem('lchat-skin')==='telegram'?'telegram':'pixel';if(['classic','pixel','telegram'].indexOf(lxT)<0){document.documentElement.setAttribute('data-lx',lxT);document.documentElement.removeAttribute('data-pixel-theme')}}catch(e){}</script>
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="theme-color" content="#17212b"><meta name="description" content="LChat — личные и групповые чаты, голосовые и видеозвонки.">
@@ -15,8 +15,8 @@
   <script src="assets/mobile-shell.js?v=20261115-mobile1" defer></script>
   <link rel="stylesheet" href="assets/pixel-theme.css?v=20261116-pixel2">
   <script src="assets/pixel-theme.js?v=20261116-pixel2" defer></script>
-  <link rel="stylesheet" href="assets/lx/lx-themes.css?v=20261117-lx7">
-  <script src="assets/lx/lx-themes.js?v=20261117-lx7" defer></script>
+  <link rel="stylesheet" href="assets/lx/lx-themes.css?v=20261202-lena1">
+  <script src="assets/lx/lx-themes.js?v=20261202-lena1" defer></script>
 <link rel="stylesheet" href="assets/discussions.css?v=20261126-1"><script defer src="assets/discussions.js?v=20261126-1"></script><link rel="stylesheet" href="assets/productivity.css?v=20261127-1"><script defer src="assets/productivity.js?v=20261127-1"></script><link rel="stylesheet" href="assets/captcha.css?v=20261202-1"><script defer src="assets/captcha.js?v=20261202-3"></script></head>
 <body>
   <div id="loading" class="loading"><span class="brand-mark">L</span><p>Подключаемся к LChat…</p></div>
