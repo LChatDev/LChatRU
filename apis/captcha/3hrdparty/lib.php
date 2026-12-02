@@ -4,7 +4,6 @@ if(!defined('LCHAT_INTERNAL')){http_response_code(404);exit;}
 require_once dirname(__DIR__,2).'/captcha.php';
 require_once __DIR__.'/sites.php';
 require_once __DIR__.'/grid.php';
-require_once __DIR__.'/ghost.php';
 require_once __DIR__.'/pages.php';
 function captcha_api_schema(): void {
     captcha_sites_schema();
@@ -33,10 +32,9 @@ function captcha_api_auth(): array {
 function captcha_api_create(string $owner,string $secret,array $data=[]): array {
     rate('captcha-api-owner:'.$owner,60,300);rate('captcha-api-ip:'.($_SERVER['REMOTE_ADDR']??'unknown'),120,300);
     captcha_api_cleanup();
-    $kind=$data['type']??'text';if(!is_string($kind)||!in_array($kind,['text','grid','ghost','random'],true))throw new DomainException('type must be text, grid, ghost, sequence or random.');
-    if($kind==='random')$kind=['text','grid','ghost'][random_int(0,2)];
-    if($kind==='ghost'&&($data['motion']??true)===false)$kind='text';
-    $render=$kind==='grid'?captcha_grid_render($data['_grid_category']??null):($kind==='ghost'?captcha_ghost_render(($data['supports_cyrillic']??true)===true):captcha_render(($data['supports_cyrillic']??true)===true));
+    $kind=$data['type']??'text';if(!is_string($kind)||!in_array($kind,['text','grid','random'],true))throw new DomainException('type must be text, grid, sequence or random.');
+    if($kind==='random')$kind=['text','grid'][random_int(0,1)];
+    $render=$kind==='grid'?captcha_grid_render($data['_grid_category']??null):captcha_render(($data['supports_cyrillic']??true)===true);
     $render['type']=$kind;$render['prompt']??=($render['alphabet']==='cyrillic'?'Введите 6 русских букв':'Введите 6 латинских букв');
     $id=(string)random_int(1,9);for($i=1;$i<30;$i++)$id.=(string)random_int(0,9);
     $dir=__DIR__.'/imgs';if(!is_dir($dir)&&!mkdir($dir,0750,true)&&!is_dir($dir))throw new RuntimeException('CAPTCHA image directory unavailable');
@@ -121,7 +119,7 @@ function captcha_series_create(array $data,string $principal): array {
     $secret=bin2hex(random_bytes(32));$owner=hash('sha256',$principal.':'.$secret);
     $childOwner=hash('sha256','series-child:'.$owner);$categories=['чашки','звёзды','сердца','ёлки','котиков','рыбок','цветы','домики','зонтики'];
     for($i=count($categories)-1;$i>0;$i--){$j=random_int(0,$i);[$categories[$i],$categories[$j]]=[$categories[$j],$categories[$i]];}
-    $tasks=[['type'=>'text'],['type'=>'grid','_grid_category'=>$categories[0]],(($data['motion']??true)===false?['type'=>'grid','_grid_category'=>$categories[1]]:['type'=>'ghost'])];
+    $tasks=[['type'=>'text'],['type'=>'grid','_grid_category'=>$categories[0]],['type'=>'grid','_grid_category'=>$categories[1]]];
     for($i=2;$i>0;$i--){$j=random_int(0,$i);[$tasks[$i],$tasks[$j]]=[$tasks[$j],$tasks[$i]];}
     $steps=[];
     try{

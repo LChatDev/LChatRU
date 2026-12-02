@@ -16,7 +16,7 @@ Require all granted
   </IfModule>
 </Files>
 
-<FilesMatch "^(ghost|pages)\.php$">
+<FilesMatch "^pages\.php$">
   Require all denied
 </FilesMatch>
 <Files "page.php">

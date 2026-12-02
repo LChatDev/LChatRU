@@ -52,11 +52,9 @@ Submit the current answer with the same CaptchaKey. Intermediate correct answers
 An incorrect answer consumes the entire attempt. Recreate resets all three tasks. The entire sequence expires after 10 minutes. Answers and completion are enforced on the server. Bots can use type:sequence with createCaptcha and submit each step through checkCaptcha, reading the next task from next.
 
 
-## GhostFont, supplied fonts and cURL pages
+## Supplied fonts and cURL pages
 
-`type:ghost` generates an animated random-dot illusion on the PHP server. Six letters emerge from opposing motion; no answer or letter mask is sent to JavaScript. This is an independent implementation of the concept described at https://ghostfont.org/, not an external-service integration or a guarantee against automated recognition. The No animation button, `motion:false`, and prefers-reduced-motion provide alternatives.
-
-`type:sequence` combines static letters, pictures and GhostFont in random order. With motion:false it uses static letters and two different picture categories. The supplied-font catalog now has 25 files, validated by SHA-256, glyph coverage and GD rendering. Only explicitly OFL-licensed font binaries are included in public repositories; other supplied files remain on the hosting server. Missing catalog files are ignored.
+`type:sequence` combines static letters and two different picture categories in random order. The supplied-font catalog now has 25 files, validated by SHA-256, glyph coverage and GD rendering. Only explicitly OFL-licensed font binaries are included in public repositories; other supplied files remain on the hosting server. Missing catalog files are ignored.
 
 ### Create a page and verification ID
 
