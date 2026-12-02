@@ -42,3 +42,11 @@ HTML embed:
 Your captcha.php validates CSRF, adds the secret on the server and forwards API calls. Keep successful verification in your server session and consume it once before the protected action. The lchat-captcha-verified browser event is UI feedback, not server proof. A ready example is in examples/captcha-grid in the application repositories.
 
 Bots use their regular bearer token: createCaptcha/sendCaptcha with type:grid, checkCaptcha with CaptchaKey/answer, recreateCaptcha with the old CaptchaKey. sendCaptcha requires chat_id and sends the image-page link and task. This adds an anti-automation layer, not a guarantee against image recognition.
+
+## Three distinct tasks
+
+Use `data-type="sequence"` in HTML or `{"type":"sequence"}` in the API. Each challenge combines six letters and two different picture categories in random order. The widget shows progress from 1 to 3.
+
+Submit the current answer with the same CaptchaKey. Intermediate correct answers return `verified:false`, `stage_passed:true`, and `next` (image_url, prompt, type, step, total and the unchanged key). Only the third correct answer returns `verified:true`. Forward next through your backend proxy and preserve the session/key binding across steps. Authorize the protected action only after verified:true.
+
+An incorrect answer consumes the entire attempt. Recreate resets all three tasks. The entire sequence expires after 10 minutes. Answers and completion are enforced on the server. Bots can use type:sequence with createCaptcha and submit each step through checkCaptcha, reading the next task from next.

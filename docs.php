@@ -66,11 +66,11 @@ LChatCaptcha.mount('#captcha', {
 <h3>Боты</h3><p>Бот использует свой обычный API-токен вместо CaptchaSecret. POST-методы <code>createCaptcha</code> и <code>sendCaptcha</code> (с chat_id) возвращают <code>image_url</code> и <code>CaptchaKey</code> внутри result. <code>checkCaptcha</code> принимает CaptchaKey и answer. <code>recreateCaptcha</code> принимает прежний CaptchaKey и возвращает новую пару. Номера привязывайте к пользователю/чату на стороне бота. Бот и сайт не могут проверить или заменить чужую каптчу.</p></section>
 <section id="captcha-grid" class="section"><h2>Каптча с картинками · HTML-вставка</h2><p>Выбор картинок в сетке 3×3. Задание, расположение и варианты иконок генерируются заново: чашки, звёзды, сердца, ёлки, котики, рыбки, цветы, домики и зонтики. Решение проверяется сервером и не передаётся в HTML или JSON.</p>
 <pre>&lt;div data-lchat-captcha
-     data-type="grid"
+     data-type="sequence"
      data-create-url="/captcha.php"
      data-verify-url="/captcha.php"
      data-csrf="CSRF_ВАШЕГО_САЙТА"&gt;&lt;/div&gt;
-&lt;script defer src="https://chat.lbs.su/apis/captcha/3hrdparty/widget.js?v=grid1"&gt;&lt;/script&gt;</pre>
+&lt;script defer src="https://chat.lbs.su/apis/captcha/3hrdparty/widget.js?v=sequence1"&gt;&lt;/script&gt;</pre>
 <p><code>/captcha.php</code> — обработчик на вашем сервере, который добавляет CaptchaSecret и передаёт запросы в API. Ключ в HTML не вставляется. Готовый мини-сайт содержит такой обработчик.</p><pre>POST /apis/captcha/3hrdparty/index.php?action=create
 X-Captcha-Secret: lcs_СЕКРЕТ
 Content-Type: application/json
@@ -86,7 +86,7 @@ Content-Type: application/json
 
 {"CaptchaKey":"ВРЕМЕННЫЙ_КЛЮЧ","answer":[1,4,9]}
 
-Ответ: {"verified":true}</pre><p>Номера клеток — от 1 до 9, слева направо, сверху вниз. Разрешена и строка <code>"1,4,9"</code> для обычных HTML-форм. Кнопка «Другое задание» вызывает recreate и аннулирует прежний ключ. Можно передать type при recreate; без него сохраняется тип прежнего задания.</p><p>После успешной проверки обработчик вашего сайта должен сохранить результат в серверной сессии и использовать один раз для защищённого действия. Событие браузера <code>lchat-captcha-verified</code> и зелёная надпись не являются серверным разрешением. Неверный ответ тоже расходует каптчу. Боты используют те же type и answer в createCaptcha, sendCaptcha, checkCaptcha и recreateCaptcha.</p></section>
+Ответ: {"verified":true}</pre><p>Номера клеток — от 1 до 9, слева направо, сверху вниз. Разрешена и строка <code>"1,4,9"</code> для обычных HTML-форм. Кнопка «Другое задание» вызывает recreate и аннулирует прежний ключ. Можно передать type при recreate; без него сохраняется тип прежнего задания.</p><p>После успешной проверки обработчик вашего сайта должен сохранить результат в серверной сессии и использовать один раз для защищённого действия. Событие браузера <code>lchat-captcha-verified</code> и зелёная надпись не являются серверным разрешением. Неверный ответ тоже расходует каптчу. Боты используют те же type и answer в createCaptcha, sendCaptcha, checkCaptcha и recreateCaptcha.</p><p><strong>Три разных задания:</strong> задайте <code>data-type="sequence"</code> (API: <code>{"type":"sequence"}</code>). Сервер создаёт одну проверку из трёх шагов: шесть букв и два задания с разными категориями картинок. Порядок случайный. Ответы отправляются по одному с тем же CaptchaKey. На первых двух шагах сервер возвращает <code>{"verified":false,"stage_passed":true,"next":{...}}</code>; next содержит следующую картинку, prompt, type, step и total. Только третий правильный ответ возвращает verified:true. Виджет выполняет переходы сам. Неверный ответ завершает всю попытку; recreate начинает новую тройку. Общий срок — 10 минут. Проверяйте именно verified:true перед защищённым действием.</p></section>
 
 </main></div>
   </div><footer class="footer"><div class="shell">LChat · <a href="index.php">Вернуться в мессенджер</a></div></footer>

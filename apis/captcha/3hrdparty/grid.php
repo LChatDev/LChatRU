@@ -3,7 +3,7 @@ declare(strict_types=1);
 if(!defined('LCHAT_INTERNAL')){http_response_code(404);exit;}
 
 /** Original pixel drawings are rasterized together; category/solution data stays server-side. */
-function captcha_grid_render(): array {
+function captcha_grid_render(?string $category=null): array {
     if(!function_exists('imagecreatetruecolor'))throw new RuntimeException('GD is required');
     $icons=[
       'чашки'=>['00000000','02002000','00200200','01111110','01000011','01000011','00111100','11111111'],
@@ -16,7 +16,7 @@ function captcha_grid_render(): array {
       'домики'=>['00011000','00111100','01122110','11222211','02222220','02122120','02211220','02211220'],
       'зонтики'=>['00111100','01122110','11222211','11111111','00011000','00011000','01011000','00110000'],
     ];
-    $names=array_keys($icons);$target=$names[random_int(0,count($names)-1)];$count=random_int(2,4);$cells=array_fill(0,$count,$target);$others=array_values(array_diff($names,[$target]));
+    $names=array_keys($icons);$target=in_array($category,$names,true)?$category:$names[random_int(0,count($names)-1)];$count=random_int(2,4);$cells=array_fill(0,$count,$target);$others=array_values(array_diff($names,[$target]));
     while(count($cells)<9)$cells[]=$others[random_int(0,count($others)-1)];
     for($i=8;$i>0;$i--){$j=random_int(0,$i);[$cells[$i],$cells[$j]]=[$cells[$j],$cells[$i]];}
     $image=imagecreatetruecolor(600,600);$white=imagecolorallocate($image,255,255,255);imagefill($image,0,0,$white);$answers=[];
