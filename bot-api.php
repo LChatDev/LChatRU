@@ -3,6 +3,7 @@ declare(strict_types=1);
 define('LCHAT_INTERNAL', true);
 require __DIR__ . '/app.php';
 require_once __DIR__ . '/apis/bots/pages/lib.php';
+require_once __DIR__ . '/apis/captcha/3hrdparty/lib.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 header('Referrer-Policy: no-referrer');
@@ -98,6 +99,25 @@ try {
             $data = str_contains(strtolower((string)($_SERVER['CONTENT_TYPE'] ?? '')), 'application/json') ? json_decode($raw, true) : $_POST;
         }
         if (!is_array($data)) bot_error(400, 'Ожидается JSON или данные формы.');
+    }
+    if (in_array($method, ['createCaptcha','checkCaptcha','sendCaptcha'], true)) {
+        captcha_api_schema();
+        if ($method === 'checkCaptcha') bot_result(captcha_api_verify('bot:'.$botId,$token,$data));
+        if ($method === 'createCaptcha') bot_result(captcha_api_create('bot:'.$botId,$token,$data));
+        $captchaChatId=bot_number($data['chat_id']??null,'chat_id');$captchaChat=bot_chat($captchaChatId,$botId);
+        if($captchaChat['kind']==='channel'&&$captchaChat['role']!=='admin')bot_error(403,'Bot cannot post in this channel.');
+        $created=captcha_api_create('bot:'.$botId,$token,$data);$captchaId=$created['captcha_id'];
+        $base=rtrim((string)(config()['public_url']??''),'/');
+        if(!preg_match('~^https://[^/]+~',$base))throw new DomainException('Set public_url to your public HTTPS site URL.');
+        $link=$base.'/apis/captcha/3hrdparty/view.php?id='.$captchaId;
+        $markup=bot_platform_markup(['inline_keyboard'=>[[['text'=>'Open CAPTCHA / Открыть каптчу','url'=>$link]]]]);
+        $text='CAPTCHA #'.$captchaId."
+".'Open the image and reply with six letters. / Откройте картинку и отправьте шесть букв.';
+        $messageId=transaction(static function()use($captchaChatId,$botId,$text,$markup){
+            query('INSERT INTO messages(chat_id,user_id,body,nonce,created_at) VALUES(?,?,?,?,?)',[$captchaChatId,$botId,message_store($text),'bot_'.bin2hex(random_bytes(20)),stamp()]);
+            $id=(int)db()->lastInsertId();bot_platform_save_markup($id,$markup);return $id;
+        });
+        bot_platform_publish_message($messageId);bot_result($created);
     }
     if ($method === 'getMe') bot_result(['id' => $botId, 'is_bot' => true, 'first_name' => $bot['name'], 'username' => $bot['username']]);
     if ($method === 'setWebhook') {

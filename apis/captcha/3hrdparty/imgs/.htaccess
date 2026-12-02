@@ -1,0 +1,6 @@
+Options -Indexes
+RewriteEngine On
+RewriteRule ^img([0-9]{30})$ ../image.php?id=$1 [L,QSA]
+<FilesMatch "^\.">
+  Require all denied
+</FilesMatch>

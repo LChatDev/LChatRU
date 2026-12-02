@@ -1,0 +1,7 @@
+Options -Indexes
+<Files "view.php">
+  <IfModule mod_headers.c>
+    Header always unset X-Frame-Options
+    Header always set Content-Security-Policy "frame-ancestors https: http://localhost:* http://127.0.0.1:*"
+  </IfModule>
+</Files>

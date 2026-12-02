@@ -22,12 +22,9 @@ function captcha_answer_normalize(string $answer): string {
     return strtr($answer,['А'=>'A','В'=>'B','С'=>'C','Е'=>'E','Н'=>'H','К'=>'K','М'=>'M','О'=>'O','Р'=>'P','Т'=>'T','Х'=>'X','У'=>'Y']);
 }
 
-function captcha_issue(array $data): array {
-    $purpose = $data['purpose'] ?? '';
-    if (!is_string($purpose) || !in_array($purpose, ['login','register','email_resend','password_reset'], true)) throw new DomainException('Неизвестный тип проверки.');
-    rate('captcha-ip:'.($_SERVER['REMOTE_ADDR'] ?? 'unknown'), 60, 300);
+function captcha_render(bool $supportsCyrillic = true): array {
     if (!function_exists('imagettftext')) throw new RuntimeException('Captcha needs GD with FreeType');
-    $language=($data['supports_cyrillic']??false)===true&&random_int(0,1)===1?'cyrillic':'latin';
+    $language=$supportsCyrillic&&random_int(0,1)===1?'cyrillic':'latin';
     $fonts=captcha_fonts($language);
     if (!$fonts) throw new RuntimeException('Captcha fonts missing');
     $alphabet = preg_split('//u',$language==='latin'?'ABCDEFGHJKMNPQRSTUVWXYZ':'БГДЖЗЛПФЦЧШЩЭЮЯ',-1,PREG_SPLIT_NO_EMPTY); $answer = '';$letters=[];
@@ -54,6 +51,16 @@ function captcha_issue(array $data): array {
     for($i=0;$i<3;$i++) { $c=imagecolorallocatealpha($im,105,125,155,65); imageline($im,0,random_int(20,170),639,random_int(20,170),$c); }
     ob_start();imagepng($im);$png=ob_get_clean();unset($im);
     if(!is_string($png))throw new RuntimeException('Cannot render captcha');
+    return ['png'=>$png,'answer'=>$answer,'alphabet'=>$language,'credits'=>array_values(array_unique($credits))];
+}
+
+function captcha_issue(array $data): array {
+    $purpose = $data['purpose'] ?? '';
+    if (!is_string($purpose) || !in_array($purpose, ['login','register','email_resend','password_reset'], true)) throw new DomainException('Неизвестный тип проверки.');
+    rate('captcha-ip:'.($_SERVER['REMOTE_ADDR'] ?? 'unknown'), 60, 300);
+    if (!function_exists('imagettftext')) throw new RuntimeException('Captcha needs GD with FreeType');
+    $render=captcha_render(($data['supports_cyrillic']??false)===true);
+    $answer=$render['answer'];$png=$render['png'];$language=$render['alphabet'];$credits=$render['credits'];
     $id=bin2hex(random_bytes(16)); session_open();
     $_SESSION['captcha_secret'] ??= bin2hex(random_bytes(32));
     $items=$_SESSION['captchas'] ?? [];

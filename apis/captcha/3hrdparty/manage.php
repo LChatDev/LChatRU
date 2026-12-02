@@ -1,0 +1,15 @@
+<?php
+declare(strict_types=1);
+define('LCHAT_INTERNAL',true);require dirname(__DIR__,3).'/app.php';require __DIR__.'/lib.php';
+header('Cache-Control: no-store');header('Referrer-Policy: no-referrer');
+$ctx=context();if(!$ctx['uid']){header('Location: ../../../index.php');exit;}$user=require_user($ctx);captcha_api_schema();$secret='';$error='';
+try{if($_SERVER['REQUEST_METHOD']==='POST'){
+ if(!hash_equals($ctx['csrf'],(string)($_POST['csrf']??'')))throw new DomainException('Обновите страницу.');
+ if(($_POST['action']??'')==='create'){
+  rate('captcha-key-create:'.$ctx['uid'],10,3600);$n=one('SELECT COUNT(*) AS n FROM captcha_api_keys WHERE user_id=? AND revoked_at IS NULL',[$ctx['uid']]);if((int)$n['n']>=10)throw new DomainException('Максимум 10 активных ключей.');
+  $label=field($_POST,'label',1,80);$secret='lcc_'.bin2hex(random_bytes(32));query('INSERT INTO captcha_api_keys(id,user_id,label,token_hash,created_at,revoked_at) VALUES(?,?,?,?,?,NULL)',[bin2hex(random_bytes(16)),$ctx['uid'],$label,hash('sha256',$secret),stamp()]);
+ }elseif(($_POST['action']??'')==='revoke'){query('UPDATE captcha_api_keys SET revoked_at=? WHERE id=? AND user_id=? AND revoked_at IS NULL',[stamp(),(string)($_POST['id']??''),$ctx['uid']]);}
+}}catch(DomainException $e){$error=$e->getMessage();}
+$keys=query('SELECT id,label,created_at FROM captcha_api_keys WHERE user_id=? AND revoked_at IS NULL ORDER BY created_at DESC',[$ctx['uid']])->fetchAll();
+$esc=static fn($s)=>htmlspecialchars((string)$s,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+?><!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CAPTCHA API · LChat</title><style>body{font:16px/1.5 system-ui;max-width:760px;margin:40px auto;padding:16px;background:#101721;color:#edf2fa}input,button{font:inherit;padding:12px;border-radius:10px}code{overflow-wrap:anywhere}section{padding:16px;border:1px solid #536176;border-radius:12px;margin:16px 0}a{color:#8fbbff}</style><a href="../../../docs.php#captcha-api">← Документация</a><h1>CAPTCHA API</h1><p>Ключ храните только на сервере своего сайта. Он показывается один раз. В браузер и публичный GitHub его не вставляйте.</p><?php if($secret):?><section><strong>Сохраните ключ сейчас</strong><p><code><?=$esc($secret)?></code></p></section><?php endif;?><p role="alert"><?=$esc($error)?></p><form method="post"><input type="hidden" name="csrf" value="<?=$esc($ctx['csrf'])?>"><input type="hidden" name="action" value="create"><label>Название сайта <input name="label" maxlength="80" required placeholder="example.com"></label> <button>Создать ключ</button></form><h2>Активные ключи</h2><?php foreach($keys as $key):?><section><strong><?=$esc($key['label'])?></strong><small> · <?=$esc($key['created_at'])?> UTC</small><form method="post"><input type="hidden" name="csrf" value="<?=$esc($ctx['csrf'])?>"><input type="hidden" name="action" value="revoke"><input type="hidden" name="id" value="<?=$esc($key['id'])?>"><button>Отозвать ключ</button></form></section><?php endforeach;?></html>

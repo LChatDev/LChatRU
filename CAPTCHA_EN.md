@@ -21,3 +21,15 @@ All 9 families are installed on the managed site. Only Cakra and Drabina, accomp
 Update Host (module, catalog and permitted fonts) and Web (captcha.js and its versioned references) together. Configuration and user data remain unchanged.
 
 Verification accepts visually identical Cyrillic/Latin letters (such as А/A, С/C, Н/H), lowercase and pasted whitespace. Challenges last 10 minutes; expired images refresh automatically. Expired, consumed and incorrect answers have distinct errors. Checked 12 actual generated answers and a successful browser login.
+
+## Third-party CAPTCHA API
+
+Create a server-side key at `/apis/captcha/3hrdparty/manage.php`. POST JSON to `/apis/captcha/3hrdparty/index.php?action=create` using `Authorization: Bearer lcc_YOUR_SECRET`. Creation returns only `{"captcha_id":"30-digit-number-as-a-string"}`. Image: `/apis/captcha/3hrdparty/imgs/imgID`; iframe: `/apis/captcha/3hrdparty/view.php?id=ID`. No correct answer is ever returned.
+
+Verify from your backend: POST `{"captcha_id":"ID","answer":"ABCDEF"}` to `?action=verify` with the same key. Response: `{"verified":true}` or false. Challenges last 10 minutes and allow one attempt. Do not trust browser-only results. Keep secrets out of HTML/JS and public repositories. Keys can be revoked.
+
+Include `/apis/captcha/3hrdparty/widget.js`, then call `LChatCaptcha.mount('#captcha',{createUrl:'/your-create-endpoint',csrfToken:'YOUR_CSRF'})`. Your same-origin create endpoint validates your CSRF and calls the API with its secret. The widget adds captcha_id/captcha_answer fields, an iframe and refresh. Forward captcha_answer as answer during backend verification.
+
+Bots use their existing bearer token and POST methods `createCaptcha`, `sendCaptcha` (chat_id required) and `checkCaptcha` (captcha_id/answer). Creation and sending return only captcha_id inside the usual result envelope; sendCaptcha posts an inline button opening the CAPTCHA image page. Associate the ID with the intended user/chat in your bot process before checking a reply. Keys/bots cannot consume another principal's challenge. API limits: 60 creations per 5 minutes, 60 active challenges per principal and 120 creations per IP per 5 minutes. Expired images are removed by scheduler.php and subsequent creation requests.
+
+This update was published at the owner's request without completing validation.
