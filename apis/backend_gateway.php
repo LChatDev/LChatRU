@@ -22,7 +22,7 @@ function backend_gateway(): void {
     $allowed = ['apis/captcha/3hrdparty/index.php','apis/captcha/3hrdparty/image.php','apis/captcha/3hrdparty/view.php','apis/captcha/3hrdparty/manage.php','admin.php', 'api.php', 'application.php', 'avatar.php', 'bot-api.php', 'bot-file.php', 'bot-manage.php', 'channel.php', 'cookies.php', 'docs.php', 'download.php', 'gift-animation.php', 'gift-purchase.php', 'install.php', 'legal.php', 'pay.php', 'premium.php', 'privacy.php', 'profile.php', 'pyweb.php', 'reset-password.php', 'rewards.php', 'rules.php', 'settings.php', 'sitecreator-api.php', 'sitecreator.php', 'support.php', 'terms.php', 'upload.php', 'user-profile.php', 'verify-email.php', 'creator/index.php', 'sites/render.php', 'apis/bots/pages/render.php'];
     if (!in_array($file, $allowed, true)) fail(404, 'Page not found.');
     $method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
-    if (!in_array($method, ['GET','POST','HEAD'], true)) fail(405, 'Метод не поддерживается.');
+    if (!in_array($method, ['GET','POST','HEAD'], true) && !($method === 'OPTIONS' && $file === 'apis/captcha/3hrdparty/index.php')) fail(405, 'Метод не поддерживается.');
     $action = (string)($_GET['action'] ?? ''); $methodName = (string)($_GET['method'] ?? '');
     $largeText = ($file === 'api.php' && in_array($action, ['message.send', 'message.edit'], true)) || ($file === 'admin.php' && $action === 'chat.send') || ($file === 'bot-api.php' && in_array($methodName, ['sendMessage', 'editMessageText'], true));
     $maxBody = 210 * 1024 * 1024;
@@ -34,7 +34,7 @@ function backend_gateway(): void {
     $clientIp = (string)($_SERVER['REMOTE_ADDR'] ?? '');
     if (!filter_var($clientIp, FILTER_VALIDATE_IP)) fail(503, 'Не удалось определить адрес клиента.');
     $headers = ['X-LChat-Gateway: 1', 'X-LChat-Proxy-Key: ' . $secret, 'X-LChat-Client-IP: ' . $clientIp, 'Accept-Encoding: identity'];
-    foreach (['HTTP_COOKIE' => 'Cookie', 'HTTP_AUTHORIZATION' => 'Authorization', 'REDIRECT_HTTP_AUTHORIZATION' => 'Authorization', 'HTTP_X_LCHAT_BOT_TOKEN' => 'X-LChat-Bot-Token', 'HTTP_X_CSRF_TOKEN' => 'X-CSRF-Token', 'HTTP_RANGE' => 'Range', 'HTTP_IF_NONE_MATCH' => 'If-None-Match'] as $key => $name) {
+    foreach (['HTTP_COOKIE' => 'Cookie', 'HTTP_AUTHORIZATION' => 'Authorization', 'REDIRECT_HTTP_AUTHORIZATION' => 'Authorization', 'HTTP_X_LCHAT_BOT_TOKEN' => 'X-LChat-Bot-Token', 'HTTP_X_CSRF_TOKEN' => 'X-CSRF-Token', 'HTTP_X_CAPTCHA_SECRET' => 'X-Captcha-Secret', 'HTTP_RANGE' => 'Range', 'HTTP_IF_NONE_MATCH' => 'If-None-Match'] as $key => $name) {
         if (!empty($_SERVER[$key]) && !str_contains($_SERVER[$key], "\r") && !str_contains($_SERVER[$key], "\n")) $headers[$name] = $name . ': ' . $_SERVER[$key];
     }
     $body = null;
@@ -77,7 +77,7 @@ function backend_gateway(): void {
             $value = preg_replace('/;\s*path=[^;]*/i', '; Path=/', $value);
             if (request_is_https() && !preg_match('/;\s*secure(?:;|$)/i', $value)) $value .= '; Secure';
             header('Set-Cookie: ' . $value, false);
-        } elseif (in_array($name, ['content-type','content-disposition','cache-control','etag','last-modified','content-range','accept-ranges','retry-after'], true)) {
+        } elseif (in_array($name, ['access-control-allow-origin','access-control-allow-methods','access-control-allow-headers','content-type','content-disposition','cache-control','etag','last-modified','content-range','accept-ranges','retry-after'], true)) {
             header($name . ': ' . $value, false);
         } elseif ($name === 'location' && !preg_match('~^(?:[a-z][a-z0-9+.-]*:|//)~i', $value)) header('Location: ' . $value, true, $status);
     }

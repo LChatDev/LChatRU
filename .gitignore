@@ -38,3 +38,5 @@ Thumbs.db
 /apis/captcha-fonts/Waoki.otf
 
 /apis/captcha/3hrdparty/imgs/img*
+
+/examples/captcha-grid/private/config.php
