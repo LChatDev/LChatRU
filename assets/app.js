@@ -73,7 +73,7 @@ async function copy(text){try{await navigator.clipboard.writeText(text);toast('�
 function view(id){['loading','auth','messenger','call-page'].forEach(x=>show(x,x===id));}
 function stopChatPolling(){clearTimeout(pollTimer);pollGeneration++;syncFailures=0;syncHasMore=false;stopRinging();}
 function setAuth(mode){authMode=mode;const register=mode==='register';show('register-fields',register);show('login-field',!register);show('password-hint',register);$('login-tab').classList.toggle('active',!register);$('register-tab').classList.toggle('active',register);$('auth-title').textContent=register?'Давайте знакомиться':'С возвращением';$('auth-subtitle').textContent=register?'Создайте аккаунт и найдите своих людей.':'Войдите, чтобы продолжить разговор.';$('auth-submit').textContent=register?'Создать аккаунт →':'Войти →';
-  const form=$('auth-form');['name','username','email'].forEach(k=>{form.elements[k].required=register;form.elements[k].disabled=!register;});show('registration-consent',register);form.elements.accept_terms.required=register;form.elements.accept_terms.disabled=!register;form.elements.login.required=!register;form.elements.login.disabled=register;form.elements.password.autocomplete=register?'new-password':'current-password';show('auth-error',false);
+  const form=$('auth-form');['name','username','email'].forEach(k=>{form.elements[k].required=register;form.elements[k].disabled=!register;});show('registration-consent',register);form.elements.accept_terms.required=register;form.elements.accept_terms.disabled=!register;form.elements.login.required=!register;form.elements.login.disabled=register;form.elements.password.autocomplete=register?'new-password':'current-password';show('auth-error',false);document.dispatchEvent(new CustomEvent('lchat-auth-mode',{detail:mode}));
 }
 on('login-tab','click',()=>setAuth('login'));on('register-tab','click',()=>{$('registration-success').hidden=true;setAuth('register');});
 on('show-password','click',()=>{const i=$('auth-form').elements.password;i.type=i.type==='password'?'text':'password';$('show-password').setAttribute('aria-label',i.type==='password'?'Показать пароль':'Скрыть пароль');});
@@ -88,7 +88,7 @@ on('auth-form','submit',async e=>{e.preventDefault();if(authBusy)return;authBusy
       notice.hidden=false;
       notice.focus();
       return;
-    }const session=await api('me');if(!session.user)throw new Error('Вход не сохранился. Разрешите cookies для этого сайта. Если cookies разрешены, проверьте сохранение PHP-сессий на сервере.');csrf=session.csrf;await boot(session);e.target.reset();}catch(e){view('auth');authError(e);}finally{authBusy=false;b.disabled=false;$('login-tab').disabled=false;$('register-tab').disabled=false;}});
+    }const session=await api('me');if(!session.user)throw new Error('Вход не сохранился. Разрешите cookies для этого сайта. Если cookies разрешены, проверьте сохранение PHP-сессий на сервере.');csrf=session.csrf;await boot(session);e.target.reset();}catch(e){view('auth');authError(e);}finally{document.dispatchEvent(new Event('lchat-auth-complete'));authBusy=false;b.disabled=false;$('login-tab').disabled=false;$('register-tab').disabled=false;}});
 async function boot(verifiedSession=null){
   clearTimeout(reconnectTimer);
   stopChatPolling();
@@ -416,6 +416,6 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMessageMenu();}
 
 setAuth('login');
 async function revealMessage(id){if(!selected)return null;const chatId=selected.id,version=selectionVersion;const data=await api('messages',{chat_id:chatId,around_id:id});if(!selected||selected.id!==chatId||version!==selectionVersion)return null;messages=[];await applyMessages(data,{initial:true});return document.querySelector('#message-items [data-message-id="'+Number(id)+'"]');}
-window.LChat = {renderChats,revealMessage,api, modal, node, button, avatar, toast, report, refreshChats, selectChat, getChats:()=>chats, getUser:()=>me, getSelected:()=>selected, getMessages:()=>messages, navigateCall};
+window.LChat = {renderChats,revealMessage,api, modal, node, button, avatar, toast, report, refreshChats, selectChat, getChats:()=>chats, getUser:()=>me, getCsrf:()=>csrf, getSelected:()=>selected, getMessages:()=>messages, navigateCall};
 boot().catch(e=>{view(me?'messenger':'auth');show('auth-error',false);report(e);});
 })();

@@ -1,5 +1,7 @@
-const CACHE = 'lchat-static-20261127-productivity1';
+const CACHE = 'lchat-static-20261202-captcha1';
 const STATIC = [
+  '/assets/captcha.css?v=20261202-1',
+  '/assets/captcha.js?v=20261202-1',
   '/assets/productivity.css?v=20261127-1',
   '/assets/productivity.js?v=20261127-1',
   '/assets/discussions.css?v=20261126-1',
@@ -15,7 +17,7 @@ const STATIC = [
   '/assets/weba-pattern.svg',
   '/assets/aurora.css?v=20261026-replykb1',
   '/assets/message-extra.css?v=20261026-reactions1',
-  '/assets/app.js?v=20261127-productivity1',
+  '/assets/app.js?v=20261202-captcha1',
   '/assets/settings.js?v=20261026-modules1',
   '/assets/bots.js?v=20261026-botcreator1',
   '/assets/weba-ui.js?v=20261029-weba2',

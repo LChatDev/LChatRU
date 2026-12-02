@@ -6,6 +6,7 @@ require __DIR__ . '/apis/invites.php';
 require __DIR__ . '/apis/sync.php';
 require __DIR__ . '/apis/channel-discussions.php';
 require __DIR__ . '/apis/registration-mail.php';
+require __DIR__ . '/apis/captcha.php';
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
 try {
@@ -27,6 +28,12 @@ try {
         $data = json_decode($raw, true);
         if (!is_array($data)) fail(400, 'Ожидается JSON.');
     } elseif ($_SERVER['REQUEST_METHOD'] !== 'GET') fail(405, 'Используйте GET.');
+    if ($action === 'captcha.new') result(captcha_issue($data));
+    if ($action === 'registration.resend') {
+        captcha_check($data, 'email_resend');
+        try { registration_resend($data); } catch (DomainException $e) { throw $e; } catch (Throwable $e) { error_log('LChat resend email: '.get_class($e)); fail(503, 'Не удалось отправить письмо. Повторите позже.'); }
+        result(['ok'=>true]);
+    }
     if ($action === 'channel.info') {
         $slug = channel_slug($data);
         $channel = one('SELECT c.id,c.title,d.slug,(SELECT COUNT(*) FROM members WHERE chat_id=c.id) AS subscribers FROM chats c JOIN channel_details d ON d.chat_id=c.id WHERE d.slug=? AND c.kind=?',[$slug,'channel']);
@@ -92,6 +99,7 @@ try {
     if ($action === 'register' || $action === 'login') {
         $ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
         rate('auth-ip:' . $ip, 30, 900);
+        captcha_check($data, $action);
         if ($action === 'register') {
             if (!(site_settings()['registration_open'])) fail(403, 'Регистрация закрыта.');
             if (($data['accept_terms'] ?? null) !== '1') fail(422, 'Примите пользовательское соглашение и ознакомьтесь с политикой конфиденциальности. Если вы используете приложение, зарегистрируйтесь на сайте.');

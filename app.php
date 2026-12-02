@@ -118,6 +118,7 @@ function context(): array {
 function login_session(int $id): void {
     session_open();
     if (!session_regenerate_id(true)) throw new RuntimeException('PHP cannot regenerate the login session.');
+    unset($_SESSION['captchas'], $_SESSION['captcha_secret']);
     $_SESSION['uid'] = $id; $_SESSION['csrf'] = bin2hex(random_bytes(32));
     if (!session_write_close()) throw new RuntimeException('PHP cannot save the login session.');
 }
