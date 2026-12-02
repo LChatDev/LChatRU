@@ -70,7 +70,7 @@ LChatCaptcha.mount('#captcha', {
      data-create-url="/captcha.php"
      data-verify-url="/captcha.php"
      data-csrf="CSRF_ВАШЕГО_САЙТА"&gt;&lt;/div&gt;
-&lt;script defer src="https://chat.lbs.su/apis/captcha/3hrdparty/widget.js?v=ghost1"&gt;&lt;/script&gt;</pre>
+&lt;script defer src="https://chat.lbs.su/apis/captcha/3hrdparty/widget.js?v=static3"&gt;&lt;/script&gt;</pre>
 <p><code>/captcha.php</code> — обработчик на вашем сервере, который добавляет CaptchaSecret и передаёт запросы в API. Ключ в HTML не вставляется. Готовый мини-сайт содержит такой обработчик.</p><pre>POST /apis/captcha/3hrdparty/index.php?action=create
 X-Captcha-Secret: lcs_СЕКРЕТ
 Content-Type: application/json
