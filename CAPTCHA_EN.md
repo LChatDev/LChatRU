@@ -2,7 +2,7 @@
 
 December 2, 2026: login, registration, confirmation-email resend and password-reset requests use an image with six random Latin letters. Each letter uses a random font. Press ↻ for a new image. Answers are case insensitive.
 
-Requires PHP 8.1+, GD with FreeType, working PHP session storage and the existing LChat database. Only an HMAC of the answer is stored in the session. Challenges last 180 seconds, are bound to a session and action, and are consumed on each attempt. Generation is rate limited. Normal API calls and Bot API do not require a CAPTCHA.
+Requires PHP 8.1+, GD with FreeType, working PHP session storage and the existing LChat database. Only an HMAC of the answer is stored in the session. Challenges last 600 seconds, are bound to a session and action, and are consumed on each attempt. Generation is rate limited. Normal API calls and Bot API do not require a CAPTCHA.
 
 Fonts in `apis/captcha-fonts`: Roboto Slab (Apache 2.0), Caveat, Bitter and Oswald (SIL OFL), with their licenses. Sources: https://github.com/google/fonts/tree/main/apache/robotoslab and https://github.com/google/fonts/tree/main/ofl . Added TTF files must support A–Z and allow your intended use and redistribution. The Telegram collection is not bundled: its supplied ZIP contained links rather than font files.
 
@@ -19,3 +19,5 @@ Added A24, AVS, Borntod, Cakra, Drabina, Lena, Postertoaster, Street Antique and
 All 9 families are installed on the managed site. Only Cakra and Drabina, accompanied by explicit SIL OFL licenses, are bundled publicly. Other supplied binaries are not redistributed on GitHub: Street Antique explicitly prohibits redistribution without permission, and the others lack clear redistribution terms. Add lawfully obtained files to `apis/captcha-fonts` using catalog filenames, without committing them publicly. Missing files are skipped. No keys or passwords are needed. When Street Antique is used, the widget displays the required `Street Antique by meme_lemon` credit.
 
 Update Host (module, catalog and permitted fonts) and Web (captcha.js and its versioned references) together. Configuration and user data remain unchanged.
+
+Verification accepts visually identical Cyrillic/Latin letters (such as А/A, С/C, Н/H), lowercase and pasted whitespace. Challenges last 10 minutes; expired images refresh automatically. Expired, consumed and incorrect answers have distinct errors. Checked 12 actual generated answers and a successful browser login.

@@ -10,11 +10,12 @@ function mount(form,purpose,anchor){
  const img=document.createElement('img');img.alt=t('Каптча: шесть латинских букв','CAPTCHA: six Latin letters');img.width=320;img.height=96;
  const refresh=document.createElement('button');refresh.type='button';refresh.className='captcha-refresh';refresh.textContent='↻';refresh.title=refresh.ariaLabel=t('Другая картинка','New image');
  const id=document.createElement('input');id.type='hidden';id.name='captcha_id';
- const input=document.createElement('input');input.className='captcha-answer';input.name='captcha_answer';input.required=true;input.maxLength=6;input.minLength=6;input.autocomplete='off';input.spellcheck=false;input.autocapitalize='characters';input.setAttribute('aria-label',label.textContent);input.placeholder='ABCDEF';
+ const input=document.createElement('input');input.className='captcha-answer';input.name='captcha_answer';input.required=true;input.maxLength=32;input.minLength=6;input.pattern='[A-Za-zА-Яа-яЁё]{6}';input.autocomplete='off';input.spellcheck=false;input.autocapitalize='characters';input.setAttribute('aria-label',label.textContent);input.placeholder='ABCDEF';
+ input.addEventListener('input',()=>{input.value=input.value.replace(/[\s\u200B-\u200D\uFEFF]+/gu,'');});
  const status=document.createElement('span');status.className='captcha-status';status.setAttribute('role','status');
  const credit=document.createElement('span');credit.className='captcha-status';credit.hidden=true;
  row.append(img,refresh);label.append(input);box.append(row,label,id,status,credit);form.insertBefore(box,anchor||form.querySelector('[type=submit]'));
- let generation=0,timer,pending=false;
+ let generation=0,timer,pending=false,expiresAt=0;
  async function renew(){
   const csrf=window.LChat?.getCsrf?.()||form.elements.csrf?.value;
   if(!csrf)return;
@@ -26,11 +27,13 @@ function mount(form,purpose,anchor){
    const cyrillic=data.alphabet==='cyrillic';img.alt=cyrillic?t('Каптча: шесть русских букв','CAPTCHA: six Cyrillic letters'):t('Каптча: шесть латинских букв','CAPTCHA: six Latin letters');
    input.placeholder=cyrillic?'БГДЖЗЛ':'ABCDEF';status.textContent=cyrillic?t('6 русских букв · регистр не важен','6 Cyrillic letters · case insensitive'):t('6 латинских букв · регистр не важен','6 Latin letters · case insensitive');
    credit.textContent=(data.credits||[]).join(' · ');credit.hidden=!credit.textContent;
-   timer=setTimeout(()=>{id.value='';status.textContent=t('Картинка устарела. Нажмите ↻','Image expired. Press ↻');},data.expires_in*1000);
+   expiresAt=Date.now()+data.expires_in*1000;
+   timer=setTimeout(()=>{id.value='';renew();},data.expires_in*1000);
   }catch(error){if(version===generation){img.removeAttribute('src');status.textContent=error.message;}}
   finally{if(version===generation){pending=false;refresh.disabled=false;box.removeAttribute('aria-busy');}}
  }
  refresh.addEventListener('click',()=>renew());
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&id.value&&expiresAt<=Date.now())renew();});
  form.addEventListener('submit',e=>{if(pending||!id.value){e.preventDefault();e.stopImmediatePropagation();status.textContent=t('Сначала обновите картинку кнопкой ↻','First refresh the image with ↻');}},true);
  const widget={renew,setPurpose(value){if(value!==purpose){purpose=value;renew();}},clear(){generation++;clearTimeout(timer);id.value='';}};widgets.set(form,widget);return widget;
 }

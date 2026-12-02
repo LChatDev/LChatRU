@@ -15,6 +15,13 @@ function captcha_fonts(string $alphabet): array {
     return $fonts;
 }
 
+function captcha_answer_normalize(string $answer): string {
+    $answer=mb_strtoupper($answer,'UTF-8');
+    $answer=preg_replace('/[\s\x{200B}-\x{200D}\x{FEFF}]+/u','',$answer)??'';
+    // Accept the same visible letters entered using the other keyboard layout.
+    return strtr($answer,['А'=>'A','В'=>'B','С'=>'C','Е'=>'E','Н'=>'H','К'=>'K','М'=>'M','О'=>'O','Р'=>'P','Т'=>'T','Х'=>'X','У'=>'Y']);
+}
+
 function captcha_issue(array $data): array {
     $purpose = $data['purpose'] ?? '';
     if (!is_string($purpose) || !in_array($purpose, ['login','register','email_resend','password_reset'], true)) throw new DomainException('Неизвестный тип проверки.');
@@ -53,9 +60,9 @@ function captcha_issue(array $data): array {
     foreach($items as $key=>$item)if(($item['expires']??0)<time())unset($items[$key]);
     $previous=$data['previous']??''; if(is_string($previous))unset($items[$previous]);
     while(count($items)>=12)array_shift($items);
-    $items[$id]=['hash'=>hash_hmac('sha256',$answer,$_SESSION['captcha_secret']),'purpose'=>$purpose,'expires'=>time()+180];
+    $items[$id]=['hash'=>hash_hmac('sha256',captcha_answer_normalize($answer),$_SESSION['captcha_secret']),'format'=>2,'purpose'=>$purpose,'expires'=>time()+600];
     $_SESSION['captchas']=$items;session_write_close();
-    return ['id'=>$id,'image'=>'data:image/png;base64,'.base64_encode($png),'expires_in'=>180,'alphabet'=>$language,'credits'=>array_values(array_unique($credits))];
+    return ['id'=>$id,'image'=>'data:image/png;base64,'.base64_encode($png),'expires_in'=>600,'alphabet'=>$language,'credits'=>array_values(array_unique($credits))];
 }
 
 function captcha_check(array $data, string $purpose): void {
@@ -63,8 +70,10 @@ function captcha_check(array $data, string $purpose): void {
     if(!is_string($id)||!preg_match('/^[a-f0-9]{32}$/D',$id)||!is_string($answer)||strlen($answer)>64)throw new DomainException('Введите буквы с картинки.');
     session_open();$item=$_SESSION['captchas'][$id]??null;
     unset($_SESSION['captchas'][$id]);$secret=$_SESSION['captcha_secret']??'';session_write_close();
-    $answer=mb_strtoupper(trim($answer),'UTF-8');
-    if(!$item||$item['purpose']!==$purpose||$item['expires']<time()||!preg_match('/^[A-ZА-ЯЁ]{6}$/uD',$answer)||!hash_equals($item['hash'],hash_hmac('sha256',$answer,$secret)))throw new DomainException('Неверная или устаревшая каптча. Обновите картинку.');
+    if(!$item||$item['purpose']!==$purpose)throw new DomainException('Картинка уже использована или обновлена. Введите буквы с новой картинки.');
+    if($item['expires']<time())throw new DomainException('Срок каптчи истёк. Введите буквы с новой картинки.');
+    $answer=($item['format']??1)===2?captcha_answer_normalize($answer):mb_strtoupper(trim($answer),'UTF-8');
+    if(!preg_match('/^[A-ZА-ЯЁ]{6}$/uD',$answer)||!hash_equals($item['hash'],hash_hmac('sha256',$answer,$secret)))throw new DomainException('Буквы не совпали с картинкой. Введите буквы с новой картинки.');
 }
 
 function registration_resend(array $data): void {

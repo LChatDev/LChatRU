@@ -1,7 +1,7 @@
-const CACHE = 'lchat-static-20261202-captcha2';
+const CACHE = 'lchat-static-20261202-captcha3';
 const STATIC = [
   '/assets/captcha.css?v=20261202-1',
-  '/assets/captcha.js?v=20261202-2',
+  '/assets/captcha.js?v=20261202-3',
   '/assets/productivity.css?v=20261127-1',
   '/assets/productivity.js?v=20261127-1',
   '/assets/discussions.css?v=20261126-1',
