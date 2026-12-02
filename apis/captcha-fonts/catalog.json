@@ -1,0 +1,91 @@
+[
+  {
+    "file": "A24-Regular.otf",
+    "family": "A24",
+    "alphabets": [
+      "latin",
+      "cyrillic"
+    ],
+    "sha256": "896b3725f9b078c659890d849a719611d9f4d4ffe596d62914b5bad2f713a413",
+    "redistribution": "not-bundled-in-public-repositories"
+  },
+  {
+    "file": "Avs.otf",
+    "family": "Avs",
+    "alphabets": [
+      "cyrillic"
+    ],
+    "sha256": "bed997ce547f45442fe87b05dfcc34773335a94dee6c2870d6adea7a6f367c80",
+    "redistribution": "not-bundled-in-public-repositories"
+  },
+  {
+    "file": "Borntod.otf",
+    "family": "Borntod",
+    "alphabets": [
+      "latin",
+      "cyrillic"
+    ],
+    "sha256": "c0f4c703dc99e1c7e1cfd56d969de5fee362dbbc4a73b95d48ca8ba20c1c0764",
+    "redistribution": "not-bundled-in-public-repositories"
+  },
+  {
+    "file": "Cakra-Normal.otf",
+    "family": "Cakra Normal",
+    "alphabets": [
+      "latin",
+      "cyrillic"
+    ],
+    "sha256": "d47fc2058f3faf4c8adad952ba3bf7ef337deb0c4108bb3559f65062581b88de",
+    "redistribution": "OFL-1.1"
+  },
+  {
+    "file": "Drabina-Solid.otf",
+    "family": "Drabina",
+    "alphabets": [
+      "latin",
+      "cyrillic"
+    ],
+    "sha256": "b5efc7b24ed3d2d8654378b974f454755a044902efd0bb1fb676d5cd17a46174",
+    "redistribution": "OFL-1.1"
+  },
+  {
+    "file": "Lena.ttf",
+    "family": "Lena",
+    "alphabets": [
+      "latin",
+      "cyrillic"
+    ],
+    "sha256": "bc15c60f08e0cda017151fbd7eaf286c934a1d3263440be94ff4aa2e7d8debd2",
+    "redistribution": "not-bundled-in-public-repositories"
+  },
+  {
+    "file": "Postertoaster.ttf",
+    "family": "Postertoaster",
+    "alphabets": [
+      "latin",
+      "cyrillic"
+    ],
+    "sha256": "b8642ec9dc72b0a7b915de33e417b26fedcb0b3500b0eb23b2a8c373b38b025a",
+    "redistribution": "not-bundled-in-public-repositories"
+  },
+  {
+    "file": "StreetAntique-Regular.ttf",
+    "family": "Street Antique",
+    "alphabets": [
+      "latin"
+    ],
+    "sha256": "d542b5e9b6afddac8bbedea68bbad868db3813a8973f5abb7d43c82d4ca95a9f",
+    "redistribution": "not-bundled-in-public-repositories",
+    "credit": "Street Antique by meme_lemon"
+  },
+  {
+    "file": "Waoki.otf",
+    "family": "Waoki",
+    "alphabets": [
+      "latin",
+      "cyrillic"
+    ],
+    "sha256": "33a98c432cd55967ea3a6d2d76204c8c056e1b25c1facd07305c191eed74b405",
+    "redistribution": "not-bundled-in-public-repositories"
+  }
+]

@@ -27,3 +27,12 @@ Thumbs.db
 /files/*
 !/files/.htaccess
 /sites/*/
+
+# Supplied fonts without public redistribution permission
+/apis/captcha-fonts/A24-Regular.otf
+/apis/captcha-fonts/Avs.otf
+/apis/captcha-fonts/Borntod.otf
+/apis/captcha-fonts/Lena.ttf
+/apis/captcha-fonts/Postertoaster.ttf
+/apis/captcha-fonts/StreetAntique-Regular.ttf
+/apis/captcha-fonts/Waoki.otf

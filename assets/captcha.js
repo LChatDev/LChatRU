@@ -12,16 +12,20 @@ function mount(form,purpose,anchor){
  const id=document.createElement('input');id.type='hidden';id.name='captcha_id';
  const input=document.createElement('input');input.className='captcha-answer';input.name='captcha_answer';input.required=true;input.maxLength=6;input.minLength=6;input.autocomplete='off';input.spellcheck=false;input.autocapitalize='characters';input.setAttribute('aria-label',label.textContent);input.placeholder='ABCDEF';
  const status=document.createElement('span');status.className='captcha-status';status.setAttribute('role','status');
- row.append(img,refresh);label.append(input);box.append(row,label,id,status);form.insertBefore(box,anchor||form.querySelector('[type=submit]'));
+ const credit=document.createElement('span');credit.className='captcha-status';credit.hidden=true;
+ row.append(img,refresh);label.append(input);box.append(row,label,id,status,credit);form.insertBefore(box,anchor||form.querySelector('[type=submit]'));
  let generation=0,timer,pending=false;
  async function renew(){
   const csrf=window.LChat?.getCsrf?.()||form.elements.csrf?.value;
   if(!csrf)return;
   const version=++generation,previous=id.value;clearTimeout(timer);id.value='';input.value='';pending=true;refresh.disabled=true;box.setAttribute('aria-busy','true');status.textContent=t('Загрузка картинки…','Loading image…');
   try{
-   const response=await fetch('api.php?action=captcha.new',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({purpose,previous})});
+   const response=await fetch('api.php?action=captcha.new',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({purpose,previous,supports_cyrillic:true})});
    const data=await response.json();if(!response.ok)throw new Error(data.error||t('Не удалось загрузить каптчу','Could not load CAPTCHA'));
-   if(version!==generation)return;img.src=data.image;id.value=data.id;status.textContent=t('6 латинских букв · регистр не важен','6 Latin letters · case insensitive');
+   if(version!==generation)return;img.src=data.image;id.value=data.id;
+   const cyrillic=data.alphabet==='cyrillic';img.alt=cyrillic?t('Каптча: шесть русских букв','CAPTCHA: six Cyrillic letters'):t('Каптча: шесть латинских букв','CAPTCHA: six Latin letters');
+   input.placeholder=cyrillic?'БГДЖЗЛ':'ABCDEF';status.textContent=cyrillic?t('6 русских букв · регистр не важен','6 Cyrillic letters · case insensitive'):t('6 латинских букв · регистр не важен','6 Latin letters · case insensitive');
+   credit.textContent=(data.credits||[]).join(' · ');credit.hidden=!credit.textContent;
    timer=setTimeout(()=>{id.value='';status.textContent=t('Картинка устарела. Нажмите ↻','Image expired. Press ↻');},data.expires_in*1000);
   }catch(error){if(version===generation){img.removeAttribute('src');status.textContent=error.message;}}
   finally{if(version===generation){pending=false;refresh.disabled=false;box.removeAttribute('aria-busy');}}

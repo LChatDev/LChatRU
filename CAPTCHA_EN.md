@@ -11,3 +11,11 @@ Update LChatWeb and LChatHost together. Web serves the widget and proxies reques
 Confirmation resend uses the existing SMTP configuration, limits requests per IP/email, and does not extend pending registration expiry. A successful resend replaces the previous confirmation link. The UI does not disclose whether the email is registered. CAPTCHA is an anti-automation layer, not a guarantee against spam.
 
 Local checks covered successful login, missing/wrong/expired/replayed answers, session/purpose isolation, refresh, registration/resend/recovery gates, CSRF and the mobile widget. Live SMTP delivery was not tested.
+
+## Supplied font collection
+
+Added A24, AVS, Borntod, Cakra, Drabina, Lena, Postertoaster, Street Antique and Waoki. The duplicate Borntod archive is not duplicated. ZIP integrity, Unicode coverage and GD/FreeType rendering were checked. The generator reads `apis/captcha-fonts/catalog.json`, accepts TTF/OTF, fits glyphs to their bounds, and keeps Latin and Cyrillic in separate challenges. A hint identifies the alphabet. New clients send `supports_cyrillic: true`; older clients continue receiving Latin letters. Both alphabets accept lowercase answers.
+
+All 9 families are installed on the managed site. Only Cakra and Drabina, accompanied by explicit SIL OFL licenses, are bundled publicly. Other supplied binaries are not redistributed on GitHub: Street Antique explicitly prohibits redistribution without permission, and the others lack clear redistribution terms. Add lawfully obtained files to `apis/captcha-fonts` using catalog filenames, without committing them publicly. Missing files are skipped. No keys or passwords are needed. When Street Antique is used, the widget displays the required `Street Antique by meme_lemon` credit.
+
+Update Host (module, catalog and permitted fonts) and Web (captcha.js and its versioned references) together. Configuration and user data remain unchanged.
