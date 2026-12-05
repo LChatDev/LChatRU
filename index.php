@@ -17,7 +17,7 @@
   <script src="assets/pixel-theme.js?v=20261116-pixel2" defer></script>
   <link rel="stylesheet" href="assets/lx/lx-themes.css?v=20261202-lena1">
   <script src="assets/lx/lx-themes.js?v=20261202-lena1" defer></script>
-<link rel="stylesheet" href="assets/discussions.css?v=20261126-1"><script defer src="assets/discussions.js?v=20261126-1"></script><link rel="stylesheet" href="assets/productivity.css?v=20261127-1"><script defer src="assets/productivity.js?v=20261127-1"></script><link rel="stylesheet" href="assets/captcha.css?v=20261202-1"><script defer src="assets/captcha.js?v=20261202-3"></script></head>
+<link rel="stylesheet" href="assets/discussions.css?v=20261126-1"><script defer src="assets/discussions.js?v=20261126-1"></script><link rel="stylesheet" href="assets/productivity.css?v=20261127-1"><script defer src="assets/productivity.js?v=20261127-1"></script><link rel="stylesheet" href="assets/captcha.css?v=20261202-1"><script defer src="assets/captcha.js?v=20261202-3"></script><script src="assets/lhost-themes.js?v=20261205-1"></script><link rel="stylesheet" href="assets/lhost-ui.css?v=20261205-1"><script defer src="assets/lhost-ui.js?v=20261205-1"></script></head>
 <body>
   <div id="loading" class="loading"><span class="brand-mark">L</span><p>Подключаемся к LChat…</p></div>
   <section id="auth" class="auth-layout" hidden>

@@ -1,0 +1,26 @@
+/* Shared presentation for existing secondary pages. Legal documents without this class stay untouched. */
+@font-face{font-family:Lena;src:url(lx/fonts/Lena-Regular.woff) format('woff');font-weight:400;font-display:swap}
+:root:root:root body.lchat-secondary{background:var(--page-bg,#111b25)!important;color:var(--page-text,#edf3f7)!important;font-family:var(--page-font,system-ui)!important;line-height:1.55}
+:root:root:root[data-lhost-shared-theme="lena"] body.lchat-secondary{background:#e8f7ff url(lx/lena-wallpaper.svg) center/cover fixed!important}
+:root:root:root .lchat-secondary :is(.topbar,.market-header,.hero,.market-intro,.version-card,.install,.reset-card,.ticket-card,.benefit,.faq article,.ticket-calculator,.subscription,.availability,.card-surface,.collected,.received-list,.manage-form,.gift-dialog,.support-option,dialog){background:var(--page-surface)!important;color:var(--page-text)!important;border-color:var(--page-border)!important;box-shadow:none!important;border-radius:16px!important;backdrop-filter:none!important}
+:root:root:root .lchat-support .page>article{background:var(--page-surface)!important;color:var(--page-text)!important;border:1px solid var(--page-border)!important;box-shadow:none!important;border-radius:18px!important}
+:root:root:root .lchat-secondary :is(.availability p,.availability small,.subscription small,.subscription p span,.card-label,.custom-price span,.premium-total,.dialog-inner p,.ticket-calculator p){color:var(--page-muted)!important}
+:root:root:root .lchat-secondary :is(.custom-price output,.subscription strong,.premium-total output,.hero h1 span,.premium-intro h2 span){color:var(--page-accent)!important;background:none!important;-webkit-text-fill-color:currentColor!important}
+:root:root:root .lchat-secondary .quantity-control{background:var(--page-bg)!important;border:1px solid var(--page-border)!important;border-radius:12px!important}
+:root:root:root .lchat-secondary .quantity-control button{color:var(--page-accent)!important;min-width:40px;min-height:44px;background:transparent!important}
+:root:root:root .lchat-secondary :is(h1,h2,h3,.brand,.version-card h2,.market-title,.support-option strong,.ticket-amount,.premium-price){color:var(--page-text)!important;font-family:var(--page-font)!important;letter-spacing:-.02em}
+:root:root:root .lchat-secondary :is(.hero p,.hero-copy>p,.section-heading p,.premium-intro p,.benefit p,.faq p,.support-intro,.support-note,.market-description,.version-card li,.version-meta,.muted){color:var(--page-muted)!important}
+:root:root:root .lchat-secondary :is(a,.text-link,.subtle-link,.eyebrow,.section-eyebrow,.market-kicker,.reset-eyebrow){color:var(--page-accent)!important}
+:root:root:root .lchat-secondary .support-option span:last-child{color:var(--page-accent)!important}
+:root:root:root .lchat-secondary :is(.primary-link,.premium-buy,.custom-buy,.dialog-ok,.download,.confirm-gift,.manage-form button,.reset-submit){background:var(--page-accent)!important;color:#fff!important;box-shadow:none!important;min-height:44px;border-radius:12px!important;font:500 16px/1.5 var(--page-font)!important}
+:root:root:root[data-lhost-mode="dark"] .lchat-secondary :is(.primary-link,.premium-buy,.custom-buy,.dialog-ok,.download,.confirm-gift,.manage-form button,.reset-submit){color:#102c40!important}
+:root:root:root .lchat-secondary :is(.ticket-buy,.filter,.market-search,.checksum,.version-number .archive){background:var(--page-bg)!important;color:var(--page-text)!important;border-color:var(--page-border)!important}
+:root:root:root .lchat-secondary :is(input,textarea,select){background:var(--page-bg)!important;color:var(--page-text)!important;border:1px solid var(--page-border)!important;border-radius:10px!important;min-height:44px;font:400 16px/1.5 var(--page-font)!important}
+:root:root:root .lchat-secondary :is(input[type="checkbox"],input[type="radio"]){min-height:18px}
+:root:root:root .lchat-secondary :is(button,input,textarea,select){font-family:var(--page-font)!important}
+:root:root:root .lchat-secondary .support-icon{background:var(--page-bg)!important;color:var(--page-accent)!important;border-radius:12px!important}
+:root:root:root .lchat-secondary a:focus-visible,:root:root:root .lchat-secondary button:focus-visible,:root:root:root .lchat-secondary input:focus-visible{outline:2px solid var(--page-accent)!important;outline-offset:3px}
+:root:root:root .lchat-secondary .page{max-width:1080px;padding-inline:24px}
+:root:root:root .lchat-secondary .page>nav{display:flex;flex-wrap:wrap;gap:12px 24px;margin-bottom:32px}
+:root:root:root .lchat-secondary :is(.hero h1,.page h1){font-size:clamp(32px,4vw,48px)!important;line-height:1.2;font-weight:500;max-width:760px}
+@media(max-width:600px){:root:root:root .lchat-secondary .page{padding-inline:16px}:root:root:root .lchat-secondary .hero{padding:24px!important;border-radius:14px!important}:root:root:root .lchat-secondary .page>nav{font-size:14px;gap:10px 18px}:root:root:root .lchat-secondary :is(.version-card,.support-option){padding:20px!important}}

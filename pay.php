@@ -23,7 +23,7 @@ $premiumPrice = 199;
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/pay.css?v=20261107-2">
   <script src="assets/pay.js?v=20261107-2" defer></script>
-<script src="assets/lchatai-secondary-theme.js?v=20261111-1"></script><link rel="stylesheet" href="assets/lchatai-secondary.css?v=20261111-1"></head>
+<script src="assets/lhost-themes.js?v=20261205-1"></script><script src="assets/lchatai-secondary-theme.js?v=20261111-1"></script><link rel="stylesheet" href="assets/lchatai-secondary.css?v=20261111-1"><link rel="stylesheet" href="assets/lhost-pages.css?v=20261205-1"></head>
 <body class="lchat-secondary lchat-pay">
   <div class="background-glow glow-one" aria-hidden="true"></div>
   <div class="background-glow glow-two" aria-hidden="true"></div>

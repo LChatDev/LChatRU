@@ -17,7 +17,7 @@
     @media(max-width:760px){.top nav{gap:10px}.top nav a{font-size:13px}.layout{display:block}.toc{position:static;margin-bottom:20px}.toc a{display:inline-block}.section{padding:20px}.hero{padding-top:44px}.commands{grid-template-columns:1fr;gap:0}.commands span{margin-bottom:12px}}
   </style>
   <link rel="stylesheet" href="assets/aurora.css?v=20261026-aurora1">
-<link rel="stylesheet" href="assets/weba-pages.css?v=20261029-weba2"><script src="assets/lchatai-secondary-theme.js?v=20261111-1"></script><link rel="stylesheet" href="assets/lchatai-secondary.css?v=20261111-1"></head>
+<link rel="stylesheet" href="assets/weba-pages.css?v=20261029-weba2"><script src="assets/lhost-themes.js?v=20261205-1"></script><script src="assets/lchatai-secondary-theme.js?v=20261111-1"></script><link rel="stylesheet" href="assets/lchatai-secondary.css?v=20261111-1"><link rel="stylesheet" href="assets/lhost-pages.css?v=20261205-1"></head>
 <body class="lchat-secondary lchat-docs">
   <header class="top"><div class="shell top-inner"><a class="brand" href="index.php"><span>L</span>LChat</a><nav><a href="index.php">Открыть мессенджер</a><a href="#methods">Методы API</a></nav></div></header>
   <div class="shell">
