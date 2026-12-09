@@ -83,7 +83,7 @@ try {
     if (!$bot || service_ban($botId) || service_ban((int)$bot['owner_user_id'])) bot_error(401, 'Неверный токен бота.');
     bot_limit($botId, 180, 60);
     $method = (string)($_GET['method'] ?? '');
-    $readMethods = ['getMe', 'getUpdates', 'getChat', 'getChats', 'getChatMemberCount', 'getChatMember', 'getMessage', 'getWebhookInfo', 'getFile', 'getTemporarySites', 'getSitePermission'];
+    $readMethods = ['getMe', 'getUpdates', 'getChat', 'getChats', 'getChatMemberCount', 'getChatMember', 'getChatAdministrators', 'getMessage', 'getWebhookInfo', 'getFile', 'getTemporarySites', 'getSitePermission', 'getUser', 'getUserProfilePhotos', 'getChatMenuButton', 'getMyCommands', 'getBotBalance', 'getTransactionLog', 'getPremiumStatus', 'getPremiumPrice', 'getAvailableGifts', 'getUserGifts'];
     if (in_array($method, $readMethods, true)) {
         if ($_SERVER['REQUEST_METHOD'] !== 'GET') bot_error(405, 'Используйте GET.');
         $data = $_GET;
@@ -94,8 +94,18 @@ try {
         if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > $maxBytes) bot_error(413, 'Слишком большой запрос.');
         if ($multipart) $data = $_POST;
         else {
-            $raw = file_get_contents('php://input', false, null, 0, $maxBytes + 1);
-            if ($raw === false || strlen($raw) > $maxBytes) bot_error(413, 'Слишком большой запрос.');
+            $raw = '';
+            $handle = fopen('php://input', 'r');
+            if ($handle) {
+                while (!feof($handle)) {
+                    $chunk = fread($handle, 8192);
+                    if ($chunk === false || $chunk === '') break;
+                    $raw .= $chunk;
+                    if (strlen($raw) > $maxBytes) break;
+                }
+                fclose($handle);
+            }
+            if (strlen($raw) > $maxBytes) bot_error(413, 'Слишком большой запрос.');
             $data = str_contains(strtolower((string)($_SERVER['CONTENT_TYPE'] ?? '')), 'application/json') ? json_decode($raw, true) : $_POST;
         }
         if (!is_array($data)) bot_error(400, 'Ожидается JSON или данные формы.');
@@ -152,6 +162,31 @@ try {
         $info = ['url' => $hook['url'] ?? '', 'has_custom_certificate' => false, 'pending_update_count' => $pending];
         if (!empty($hook['last_error_at'])) { $info['last_error_date'] = strtotime($hook['last_error_at'] . ' UTC'); $info['last_error_message'] = $hook['last_error_message']; }
         bot_result($info);
+    }
+    if ($method === 'setMyCommands') {
+        $commands = $data['commands'] ?? null;
+        if (!is_array($commands)) bot_error(400, 'Передайте массив команд.');
+        if (count($commands) > 100) bot_error(400, 'Не более 100 команд.');
+        foreach ($commands as $cmd) {
+            if (!is_array($cmd) || !is_string($cmd['command'] ?? null) || !preg_match('/^\/[a-zA-Z0-9_]{1,32}$/D', $cmd['command'])) bot_error(400, 'Команда должна начинаться с / и содержать только латинские буквы, цифры и _.');
+            $desc = trim($cmd['description'] ?? '');
+            if (mb_strlen($desc, 'UTF-8') > 256) bot_error(400, 'Описание команды — не более 256 символов.');
+        }
+        transaction(static function () use ($botId, $commands): void {
+            query('DELETE FROM bot_commands WHERE bot_user_id = ?', [$botId]);
+            foreach ($commands as $cmd) {
+                query('INSERT INTO bot_commands (bot_user_id, command, description) VALUES (?, ?, ?)', [$botId, $cmd['command'], trim($cmd['description'] ?? '')]);
+            }
+        });
+        bot_result(true);
+    }
+    if ($method === 'getMyCommands') {
+        $rows = query('SELECT command, description FROM bot_commands WHERE bot_user_id = ? ORDER BY command', [$botId])->fetchAll();
+        bot_result(array_map(static fn(array $row): array => ['command' => $row['command'], 'description' => $row['description']], $rows));
+    }
+    if ($method === 'deleteMyCommands') {
+        query('DELETE FROM bot_commands WHERE bot_user_id = ?', [$botId]);
+        bot_result(true);
     }
     if ($method === 'getUpdates') {
         if (one('SELECT bot_user_id FROM bot_webhooks WHERE bot_user_id = ?', [$botId])) bot_error(409, 'Сначала отключите вебхук через deleteWebhook.');
@@ -265,6 +300,10 @@ try {
             bot_error(404, 'Медиа-сообщение бота не найдено.');
         }
         $caption = $data['caption'] ?? '';
+        $parseMode = (string)($data['parse_mode'] ?? '');
+        if ($parseMode !== '' && !in_array($parseMode, ['Markdown', 'MarkdownV2', 'HTML'], true)) bot_error(400, 'parse_mode должен быть Markdown, MarkdownV2 или HTML.');
+        bot_boolean($data['disable_notification'] ?? false);
+        bot_boolean($data['protect_content'] ?? false);
         if (!is_string($caption) || !mb_check_encoding($caption, 'UTF-8') || mb_strlen($caption, 'UTF-8') > 1024 || preg_match('/[ --]/', $caption)) {
             bot_error(400, 'Подпись должна быть в UTF-8 и не длиннее 1024 символов.');
         }
@@ -279,6 +318,12 @@ try {
         if ($chat['kind'] === 'channel' && $chat['role'] !== 'admin') bot_error(403, 'Боту нельзя публиковать в этом канале.');
         bot_limit($botId, 90, 60);
         $text = bot_text($data['text'] ?? null);
+        $parseMode = (string)($data['parse_mode'] ?? '');
+        if ($parseMode !== '' && !in_array($parseMode, ['Markdown', 'MarkdownV2', 'HTML'], true)) bot_error(400, 'parse_mode должен быть Markdown, MarkdownV2 или HTML.');
+        $entities = $data['entities'] ?? null;
+        if ($entities !== null && (!is_array($entities) || count($entities) > 100)) bot_error(400, 'entities должен быть массивом до 100 элементов.');
+        bot_boolean($data['disable_notification'] ?? false);
+        bot_boolean($data['protect_content'] ?? false);
         $reply = isset($data['reply_to_message_id']) ? bot_number($data['reply_to_message_id'], 'reply_to_message_id') : null;
         if ($reply && !one('SELECT id FROM messages WHERE id = ? AND chat_id = ?', [$reply, $chatId])) bot_error(400, 'Сообщение для ответа не найдено в этом чате.');
         $markup = bot_platform_markup($data['reply_markup'] ?? null);
@@ -291,6 +336,25 @@ try {
         bot_platform_publish_message($messageId);
         bot_result(bot_message_by_id($messageId));
     }
+    if ($method === 'forwardMessage') {
+        $fromChatId = bot_number($data['from_chat_id'] ?? null, 'from_chat_id');
+        $messageId = bot_number($data['message_id'] ?? null, 'message_id');
+        if ($fromChatId === $chatId) bot_error(400, 'Нельзя пересылать сообщение в тот же чат.');
+        $fromChat = one('SELECT c.id, c.kind, c.title, m.role, m.joined_at FROM chats c JOIN members m ON m.chat_id = c.id WHERE c.id = ? AND m.user_id = ?', [$fromChatId, $botId]);
+        if (!$fromChat) bot_error(403, 'Бот не состоит в исходном чате.');
+        $source = one('SELECT id, user_id, body, created_at, chat_id FROM messages WHERE id = ? AND chat_id = ? AND created_at >= ?', [$messageId, $fromChatId, $fromChat['joined_at']]);
+        if (!$source) bot_error(404, 'Сообщение недоступно для пересылки.');
+        if ($chat['kind'] === 'channel' && $chat['role'] !== 'admin') bot_error(403, 'Боту нельзя публиковать в этом канале.');
+        bot_limit($botId, 90, 60);
+        $newId = transaction(static function () use ($chatId, $botId, $source, $fromChatId, $messageId): int {
+            query('INSERT INTO messages (chat_id, user_id, body, nonce, reply_to_id, created_at) VALUES (?, ?, ?, ?, ?, ?)', [$chatId, $botId, $source['body'], 'bot_' . bin2hex(random_bytes(20)), null, stamp()]);
+            $id = (int)db()->lastInsertId();
+            query('INSERT INTO message_forwards (message_id, from_chat_id, from_message_id, forwarded_at) VALUES (?, ?, ?, ?)', [$id, $fromChatId, $messageId, stamp()]);
+            return $id;
+        });
+        bot_platform_publish_message($newId);
+        bot_result(bot_message_by_id($newId));
+    }
     if (in_array($method, ['sendDocument', 'sendPhoto', 'sendAudio', 'sendVideo', 'sendVoice', 'sendAnimation'], true)) {
         if ($chat['kind'] === 'channel' && $chat['role'] !== 'admin') bot_error(403, 'Боту нельзя публиковать в этом канале.');
         bot_limit($botId, 30, 3600);
@@ -300,6 +364,12 @@ try {
     if ($method === 'editMessageText') {
         $messageId = bot_number($data['message_id'] ?? null, 'message_id');
         $text = bot_text($data['text'] ?? null);
+        $parseMode = (string)($data['parse_mode'] ?? '');
+        if ($parseMode !== '' && !in_array($parseMode, ['Markdown', 'MarkdownV2', 'HTML'], true)) bot_error(400, 'parse_mode должен быть Markdown, MarkdownV2 или HTML.');
+        $entities = $data['entities'] ?? null;
+        if ($entities !== null && (!is_array($entities) || count($entities) > 100)) bot_error(400, 'entities должен быть массивом до 100 элементов.');
+        bot_boolean($data['disable_notification'] ?? false);
+        bot_boolean($data['protect_content'] ?? false);
         $message = one('SELECT m.id, m.body, f.message_id AS file_id, i.message_id AS invite_id, e.message_id AS event_id FROM messages m LEFT JOIN message_files f ON f.message_id = m.id LEFT JOIN message_invites i ON i.message_id = m.id LEFT JOIN message_events e ON e.message_id = m.id WHERE m.id = ? AND m.chat_id = ? AND m.user_id = ?', [$messageId, $chatId, $botId]);
         if (!$message) bot_error(404, 'Сообщение бота не найдено.');
         if ($message['file_id'] || $message['invite_id'] || $message['event_id']) bot_error(400, 'Этот тип сообщения нельзя редактировать.');
@@ -334,6 +404,288 @@ try {
         if ($deleted !== 1) bot_error(404, 'Сообщение бота не найдено.');
         if ($file && preg_match('/^[a-f0-9]{48}\.bin$/D', $file['stored_name'])) { $path = lchat_file_path($file['stored_name']); if (is_file($path)) unlink($path); }
         bot_result(true);
+    }
+    if ($method === 'sendDice') {
+        if ($chat['kind'] === 'channel' && $chat['role'] !== 'admin') bot_error(403, 'Боту нельзя публиковать в этом канале.');
+        bot_limit($botId, 30, 3600);
+        $emoji = $data['emoji'] ?? '🎲';
+        if (!is_string($emoji) || mb_strlen($emoji, 'UTF-8') !== 1) bot_error(400, 'Некорректный эмодзи кубика.');
+        $value = random_int(1, 6);
+        $reply = isset($data['reply_to_message_id']) ? bot_number($data['reply_to_message_id'], 'reply_to_message_id') : null;
+        if ($reply && !one('SELECT id FROM messages WHERE id = ? AND chat_id = ?', [$reply, $chatId])) bot_error(400, 'Сообщение для ответа не найдено в этом чате.');
+        $markup = bot_platform_markup($data['reply_markup'] ?? null);
+        $messageId = transaction(static function () use ($chatId, $botId, $emoji, $value, $reply, $markup): int {
+            query('INSERT INTO messages (chat_id, user_id, body, nonce, reply_to_id, created_at) VALUES (?, ?, ?, ?, ?, ?)', [$chatId, $botId, $emoji . ' ' . $value, 'bot_' . bin2hex(random_bytes(20)), $reply, stamp()]);
+            $id = (int)db()->lastInsertId();
+            if ($markup !== null) bot_platform_save_markup($id, $markup);
+            return $id;
+        });
+        bot_platform_publish_message($messageId);
+        bot_result(['message' => bot_platform_message($messageId), 'dice' => ['emoji' => $emoji, 'value' => $value]]);
+    }
+    if (in_array($method, ['sendSticker', 'sendVideoNote'], true)) {
+        if ($chat['kind'] === 'channel' && $chat['role'] !== 'admin') bot_error(403, 'Боту нельзя публиковать в этом канале.');
+        bot_limit($botId, 30, 3600);
+        $kind = $method === 'sendSticker' ? 'sticker' : 'video_note';
+        bot_result(bot_file_send($botId, $chatId, $kind, $data, bot_platform_markup($data['reply_markup'] ?? null)));
+    }
+    if ($method === 'sendPoll') {
+        if ($chat['kind'] === 'channel' && $chat['role'] !== 'admin') bot_error(403, 'Боту нельзя публиковать в этом канале.');
+        bot_limit($botId, 30, 3600);
+        $question = bot_text($data['question'] ?? null);
+        $options = $data['options'] ?? null;
+        if (!is_array($options) || count($options) < 2 || count($options) > 10) bot_error(400, 'Опрос: от 2 до 10 вариантов.');
+        $labels = [];
+        foreach ($options as $opt) {
+            if (!is_string($opt) || mb_strlen(trim($opt), 'UTF-8') < 1 || mb_strlen(trim($opt), 'UTF-8') > 100) bot_error(400, 'Вариант опроса: от 1 до 100 символов.');
+            $labels[] = trim($opt);
+        }
+        if (count(array_unique($labels)) !== count($labels)) bot_error(400, 'Варианты не должны повторяться.');
+        $isAnonymous = bot_boolean($data['is_anonymous'] ?? true);
+        $allowsMultiple = bot_boolean($data['allows_multiple_answers'] ?? false);
+        $closesAt = null;
+        if (array_key_exists('close_date', $data) && $data['close_date'] !== null) {
+            $closesAt = gmdate('Y-m-d H:i:s', bot_number($data['close_date'], 'close_date'));
+        }
+        $reply = isset($data['reply_to_message_id']) ? bot_number($data['reply_to_message_id'], 'reply_to_message_id') : null;
+        if ($reply && !one('SELECT id FROM messages WHERE id = ? AND chat_id = ?', [$reply, $chatId])) bot_error(400, 'Сообщение для ответа не найдено в этом чате.');
+        $markup = bot_platform_markup($data['reply_markup'] ?? null);
+        $messageId = transaction(static function () use ($chatId, $botId, $question, $labels, $allowsMultiple, $closesAt, $reply, $markup): int {
+            query('INSERT INTO messages (chat_id, user_id, body, nonce, reply_to_id, created_at) VALUES (?, ?, ?, ?, ?, ?)', [$chatId, $botId, $question, 'bot_' . bin2hex(random_bytes(20)), $reply, stamp()]);
+            $id = (int)db()->lastInsertId();
+            query('INSERT INTO chat_polls (message_id, creator_id, multiple, closes_at, closed, created_at) VALUES (?, ?, ?, ?, 0, ?)', [$id, $botId, $allowsMultiple ? 1 : 0, $closesAt, stamp()]);
+            foreach ($labels as $position => $label) query('INSERT INTO poll_options (poll_id, position, label) VALUES (?, ?, ?)', [$id, $position, $label]);
+            if ($markup !== null) bot_platform_save_markup($id, $markup);
+            return $id;
+        });
+        bot_platform_publish_message($messageId);
+        bot_result(['message' => bot_platform_message($messageId), 'poll' => [
+            'id' => (string)$messageId,
+            'question' => $question,
+            'options' => array_map(static fn(string $label, int $position): array => ['text' => $label, 'voter_count' => 0], $labels, array_keys($labels)),
+            'is_closed' => false,
+            'is_anonymous' => $isAnonymous,
+            'type' => 'regular',
+            'allows_multiple_answers' => $allowsMultiple,
+            'close_date' => $closesAt !== null ? strtotime($closesAt) : null,
+        ]]);
+    }
+    if ($method === 'stopPoll') {
+        $messageId = bot_number($data['message_id'] ?? null, 'message_id');
+        $poll = one('SELECT p.message_id, p.creator_id FROM chat_polls p JOIN messages m ON m.id = p.message_id WHERE p.message_id = ? AND m.chat_id = ? AND m.user_id = ?', [$messageId, $chatId, $botId]);
+        if (!$poll) bot_error(404, 'Опрос не найден.');
+        if ((int)$poll['creator_id'] !== $botId && !in_array($chat['role'], ['owner', 'admin'], true)) bot_error(403, 'Только создатель опроса или владелец чата может закрыть опрос.');
+        query('UPDATE chat_polls SET closed = 1 WHERE message_id = ?', [$messageId]);
+        bot_result(['message' => bot_platform_message($messageId)]);
+    }
+    if ($method === 'pinChatMessage') {
+        $messageId = bot_number($data['message_id'] ?? null, 'message_id');
+        if (!one('SELECT id FROM messages WHERE id = ? AND chat_id = ? AND user_id = ?', [$messageId, $chatId, $botId])) bot_error(404, 'Сообщение бота не найдено.');
+        $mysql = db()->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
+        if ($mysql) {
+            query('INSERT INTO bot_pinned_messages (chat_id, message_id, pinned_by, pinned_at) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE pinned_by = VALUES(pinned_by), pinned_at = VALUES(pinned_at)', [$chatId, $messageId, $botId, stamp()]);
+        } else {
+            $existing = one('SELECT message_id FROM bot_pinned_messages WHERE chat_id = ? AND message_id = ?', [$chatId, $messageId]);
+            if ($existing) query('UPDATE bot_pinned_messages SET pinned_by = ?, pinned_at = ? WHERE chat_id = ? AND message_id = ?', [$botId, stamp(), $chatId, $messageId]);
+            else query('INSERT INTO bot_pinned_messages (chat_id, message_id, pinned_by, pinned_at) VALUES (?, ?, ?, ?)', [$chatId, $messageId, $botId, stamp()]);
+        }
+        bot_result(true);
+    }
+    if ($method === 'unpinChatMessage') {
+        $messageId = isset($data['message_id']) ? bot_number($data['message_id'], 'message_id') : null;
+        if ($messageId !== null) {
+            query('DELETE FROM bot_pinned_messages WHERE chat_id = ? AND message_id = ?', [$chatId, $messageId]);
+        } else {
+            query('DELETE FROM bot_pinned_messages WHERE chat_id = ?', [$chatId]);
+        }
+        bot_result(true);
+    }
+    if ($method === 'getChatAdministrators') {
+        $rows = query("SELECT u.id, u.name, u.username, m.role, CASE WHEN b.bot_user_id IS NULL AND s.user_id IS NULL THEN 0 ELSE 1 END AS is_bot FROM members m JOIN users u ON u.id = m.user_id LEFT JOIN bot_accounts b ON b.bot_user_id = u.id LEFT JOIN system_bots s ON s.user_id = u.id WHERE m.chat_id = ? AND m.role IN ('owner', 'admin') ORDER BY m.role DESC, u.name", [$chatId])->fetchAll();
+        $admins = [];
+        foreach ($rows as $row) {
+            $customTitle = one('SELECT custom_title FROM bot_administrator_titles WHERE bot_user_id = ? AND chat_id = ? AND user_id = ?', [$botId, $chatId, (int)$row['id']]);
+            $admins[] = [
+                'user' => ['id' => (int)$row['id'], 'first_name' => $row['name'], 'username' => $row['username'], 'is_bot' => (bool)$row['is_bot']],
+                'status' => $row['role'] === 'owner' ? 'creator' : 'administrator',
+                'custom_title' => $customTitle ? $customTitle['custom_title'] : '',
+            ];
+        }
+        bot_result($admins);
+    }
+    if ($method === 'kickChatMember') {
+        if ($chat['kind'] !== 'group' && $chat['kind'] !== 'channel') bot_error(400, 'Этот метод доступен только для групп и каналов.');
+        $userId = bot_number($data['user_id'] ?? null, 'user_id');
+        if ($userId === $botId) bot_error(400, 'Нельзя исключить самого бота.');
+        if (!one('SELECT user_id FROM members WHERE chat_id = ? AND user_id = ?', [$chatId, $userId])) bot_error(400, 'Пользователь не состоит в этом чате.');
+        if (!in_array($chat['role'], ['owner', 'admin'], true)) bot_error(403, 'Только администратор может исключать участников.');
+        $targetRole = one('SELECT role FROM members WHERE chat_id = ? AND user_id = ?', [$chatId, $userId]);
+        if ($chat['role'] === 'admin' && ($targetRole['role'] ?? '') === 'owner') bot_error(403, 'Нельзя исключить владельца чата.');
+        query('DELETE FROM members WHERE chat_id = ? AND user_id = ?', [$chatId, $userId]);
+        bot_result(true);
+    }
+    if ($method === 'unbanChatMember') {
+        if ($chat['kind'] !== 'group' && $chat['kind'] !== 'channel') bot_error(400, 'Этот метод доступен только для групп и каналов.');
+        $userId = bot_number($data['user_id'] ?? null, 'user_id');
+        if (!in_array($chat['role'], ['owner', 'admin'], true)) bot_error(403, 'Только администратор может разбанивать участников.');
+        if (one('SELECT user_id FROM members WHERE chat_id = ? AND user_id = ?', [$chatId, $userId])) bot_result(true);
+        query('INSERT INTO members (chat_id, user_id, role, joined_at) VALUES (?, ?, ?, ?)', [$chatId, $userId, 'member', stamp()]);
+        bot_result(true);
+    }
+    if ($method === 'leaveChat') {
+        if ($chat['kind'] === 'direct') bot_error(400, 'Бот не может покинуть личный чат. Пользователь может удалить бота из чата.');
+        if (!one('SELECT user_id FROM members WHERE chat_id = ? AND user_id = ?', [$chatId, $botId])) bot_error(400, 'Бот не состоит в этом чате.');
+        query('DELETE FROM members WHERE chat_id = ? AND user_id = ?', [$chatId, $botId]);
+        query('DELETE FROM bot_chat_keyboards WHERE chat_id = ? AND bot_user_id = ?', [$chatId, $botId]);
+        query('DELETE FROM bot_pinned_messages WHERE chat_id = ? AND pinned_by = ?', [$chatId, $botId]);
+        bot_result(true);
+    }
+    if ($method === 'setChatAdministratorCustomTitle') {
+        $userId = bot_number($data['user_id'] ?? null, 'user_id');
+        $title = trim((string)($data['custom_title'] ?? ''));
+        if (mb_strlen($title, 'UTF-8') > 64) bot_error(400, 'Кастомный титул не длиннее 64 символов.');
+        if ($chat['kind'] !== 'group' && $chat['kind'] !== 'channel') bot_error(400, 'Доступно только для групп и каналов.');
+        if ($chat['role'] !== 'owner') bot_error(403, 'Только владелец чата может задавать титулы.');
+        $target = one('SELECT role FROM members WHERE chat_id = ? AND user_id = ?', [$chatId, $userId]);
+        if (!$target || !in_array($target['role'], ['owner', 'admin'], true)) bot_error(400, 'Пользователь не является администратором этого чата.');
+        if ($title === '') {
+            query('DELETE FROM bot_administrator_titles WHERE bot_user_id = ? AND chat_id = ? AND user_id = ?', [$botId, $chatId, $userId]);
+        } else {
+            $existing = one('SELECT user_id FROM bot_administrator_titles WHERE bot_user_id = ? AND chat_id = ? AND user_id = ?', [$botId, $chatId, $userId]);
+            if ($existing) query('UPDATE bot_administrator_titles SET custom_title = ? WHERE bot_user_id = ? AND chat_id = ? AND user_id = ?', [$title, $botId, $chatId, $userId]);
+            else query('INSERT INTO bot_administrator_titles (bot_user_id, chat_id, user_id, custom_title) VALUES (?, ?, ?, ?)', [$botId, $chatId, $userId, $title]);
+        }
+        bot_result(true);
+    }
+    if ($method === 'setChatMenuButton') {
+        $scope = (string)($data['scope'] ?? 'default');
+        if (!in_array($scope, ['default', 'chat', 'sender'], true)) bot_error(400, 'scope должен быть default, chat или sender.');
+        $scopeId = 0;
+        if ($scope === 'chat') {
+            $scopeId = $chatId;
+        } elseif ($scope === 'sender') {
+            $scopeId = 0;
+        }
+        $button = $data['menu_button'] ?? null;
+        if ($button === null) bot_error(400, 'Укажите menu_button.');
+        $type = (string)($button['type'] ?? '');
+        $text = (string)($button['text'] ?? '');
+        $webAppUrl = (string)($button['web_app'] ?? $button['url'] ?? '');
+        if (!in_array($type, ['commands', 'web_app', ''], true)) bot_error(400, 'Некорректный тип кнопки меню.');
+        if ($type !== '' && (!is_string($text) || mb_strlen($text, 'UTF-8') < 1 || mb_strlen($text, 'UTF-8') > 64)) bot_error(400, 'Текст кнопки меню: от 1 до 64 символов.');
+        if ($type === 'web_app' && (!filter_var($webAppUrl, FILTER_VALIDATE_URL) || parse_url($webAppUrl, PHP_URL_SCHEME) !== 'https')) bot_error(400, 'Web App URL должен использовать HTTPS.');
+        query('DELETE FROM bot_chat_menu_button WHERE bot_user_id = ? AND scope_type = ? AND scope_id = ?', [$botId, $scope, $scopeId]);
+        if ($type !== '') {
+            query('INSERT INTO bot_chat_menu_button (bot_user_id, scope_type, scope_id, type, text, web_app_url) VALUES (?, ?, ?, ?, ?, ?)', [$botId, $scope, $scopeId, $type, $text, $webAppUrl]);
+        }
+        bot_result(true);
+    }
+    if ($method === 'getChatMenuButton') {
+        $scope = (string)($data['scope'] ?? 'default');
+        $scopeId = $scope === 'chat' ? $chatId : 0;
+        $button = one('SELECT type, text, web_app_url FROM bot_chat_menu_button WHERE bot_user_id = ? AND scope_type = ? AND scope_id = ?', [$botId, $scope, $scopeId]);
+        if (!$button && $scope !== 'default') $button = one('SELECT type, text, web_app_url FROM bot_chat_menu_button WHERE bot_user_id = ? AND scope_type = ? AND scope_id = 0', [$botId, 'default']);
+        if (!$button) bot_result(['type' => 'commands']);
+        $result = ['type' => $button['type']];
+        if ($button['type'] === 'web_app') {
+            $result['text'] = $button['text'];
+            $result['web_app'] = ['url' => $button['web_app_url']];
+        }
+        bot_result($result);
+    }
+    if ($method === 'sendChatAction') {
+        $action = (string)($data['action'] ?? '');
+        if (!in_array($action, ['typing', 'upload_photo', 'record_video', 'upload_video', 'record_voice', 'upload_voice', 'upload_document', 'choose_sticker', 'find_location', 'record_video_note', 'upload_video_note'], true)) bot_error(400, 'Некорректное действие.');
+        bot_result(true);
+    }
+    if ($method === 'getUser') {
+        $userId = bot_number($data['user_id'] ?? null, 'user_id');
+        if ($userId === $botId) bot_error(400, 'Запросите данные бота через getMe.');
+        $user = one('SELECT u.id, u.name, u.username FROM users u WHERE u.id = ? AND EXISTS (SELECT 1 FROM members m1 JOIN members m2 ON m2.chat_id = m1.chat_id WHERE m1.user_id = ? AND m2.user_id = u.id LIMIT 1)', [$userId, $botId]);
+        if (!$user) bot_error(404, 'Пользователь не найден.');
+        bot_result(['id' => (int)$user['id'], 'first_name' => $user['name'], 'username' => $user['username'], 'is_bot' => false]);
+    }
+    if ($method === 'getUserProfilePhotos') {
+        $userId = bot_number($data['user_id'] ?? null, 'user_id');
+        $offset = bot_number($data['offset'] ?? 0, 'offset', 0);
+        $limit = min(100, bot_number($data['limit'] ?? 50, 'limit'));
+        $user = one('SELECT u.id FROM users u WHERE u.id = ? AND EXISTS (SELECT 1 FROM members m1 JOIN members m2 ON m2.chat_id = m1.chat_id WHERE m1.user_id = ? AND m2.user_id = u.id LIMIT 1)', [$userId, $botId]);
+        if (!$user) bot_error(404, 'Пользователь не найден.');
+        $photos = [];
+        if ($offset === 0) {
+            $photo = one('SELECT stored_name FROM user_avatars WHERE user_id = ?', [$userId]);
+            if ($photo) {
+                $photos[] = ['file_id' => (string)$photo['stored_name'], 'file_unique_id' => substr(hash('sha256', (string)$photo['stored_name']), 0, 32), 'file_size' => 0, 'width' => 0, 'height' => 0];
+            }
+        }
+        bot_result(['total_count' => count($photos), 'photos' => [$photos]]);
+    }
+    if ($method === 'getBotBalance') {
+        bot_limit($botId, 1, 60);
+        $wallet = rewards_wallet($botId);
+        bot_result(['user_id' => $botId, 'tickets' => (int)$wallet['tickets'], 'verified' => (bool)$wallet['verified']]);
+    }
+    if ($method === 'getTransactionLog') {
+        bot_limit($botId, 1, 60);
+        $limit = min(100, bot_number($data['limit'] ?? 50, 'limit', 0));
+        $rows = query('SELECT nonce, buyer_id, gift, price, created_at FROM lchat_gift_orders WHERE buyer_id = ? ORDER BY created_at DESC LIMIT ' . $limit, [$botId])->fetchAll();
+        bot_result(['transactions' => $rows]);
+    }
+    if ($method === 'getPremiumStatus') {
+        bot_limit($botId, 1, 60);
+        $userId = bot_number($data['user_id'] ?? null, 'user_id');
+        bot_site_user($botId, $userId);
+        $wallet = rewards_wallet($userId);
+        bot_result(['user_id' => $userId, 'premium' => (bool)($wallet['verified'] ?? 0), 'tickets' => (int)($wallet['tickets'] ?? 0)]);
+    }
+    if ($method === 'getPremiumPrice') {
+        bot_limit($botId, 1, 60);
+        bot_result(['price' => 400, 'currency' => 'tickets']);
+    }
+    if ($method === 'purchasePremium') {
+        bot_limit($botId, 1, 60);
+        $userId = bot_number($data['user_id'] ?? null, 'user_id');
+        bot_site_user($botId, $userId);
+        transaction(static function () use ($userId): void {
+            query('INSERT INTO lchat_wallets (user_id, tickets, verified) VALUES (?, 0, 0) ON CONFLICT(user_id) DO NOTHING', [$userId]);
+            if (query('UPDATE lchat_wallets SET tickets = tickets - 400, verified = 1 WHERE user_id = ? AND tickets >= 400', [$userId])->rowCount() !== 1) throw new DomainException('Недостаточно тикетов.');
+        });
+        bot_result(['user_id' => $userId, 'premium' => true]);
+    }
+    if ($method === 'giftPremium') {
+        bot_limit($botId, 1, 60);
+        $buyerId = bot_number($data['buyer_id'] ?? $botId, 'buyer_id');
+        $recipientId = bot_number($data['recipient_id'] ?? null, 'recipient_id');
+        if ($buyerId !== $botId) bot_site_user($botId, $buyerId);
+        bot_site_user($botId, $recipientId);
+        transaction(static function () use ($buyerId, $recipientId): void {
+            query('INSERT INTO lchat_wallets (user_id, tickets, verified) VALUES (?, 0, 0) ON CONFLICT(user_id) DO NOTHING', [$buyerId]);
+            query('INSERT INTO lchat_wallets (user_id, tickets, verified) VALUES (?, 0, 0) ON CONFLICT(user_id) DO NOTHING', [$recipientId]);
+            if (query('UPDATE lchat_wallets SET tickets = tickets - 400 WHERE user_id = ? AND tickets >= 400', [$buyerId])->rowCount() !== 1) throw new DomainException('Недостаточно тикетов.');
+            query('UPDATE lchat_wallets SET verified = 1 WHERE user_id = ?', [$recipientId]);
+        });
+        bot_result(['buyer_id' => $buyerId, 'recipient_id' => $recipientId, 'premium' => true]);
+    }
+    if ($method === 'sendGift') {
+        bot_limit($botId, 1, 60);
+        $gift = (string)($data['gift'] ?? '');
+        $recipientName = (string)($data['recipient'] ?? '');
+        $nonce = (string)($data['nonce'] ?? bin2hex(random_bytes(24)));
+        if (!preg_match('/^[a-f0-9]{48}$/D', $nonce)) $nonce = str_pad($nonce, 48, '0');
+        $user = one('SELECT id, username FROM users WHERE id = ?', [$botId]);
+        $recipient = rewards_purchase($user, $gift, $recipientName, $nonce);
+        bot_result(['nonce' => $nonce, 'recipient_id' => (int)$recipient['id']]);
+    }
+    if ($method === 'getAvailableGifts') {
+        bot_limit($botId, 1, 60);
+        bot_result(rewards_catalog());
+    }
+    if ($method === 'getUserGifts') {
+        bot_limit($botId, 1, 60);
+        $userId = bot_number($data['user_id'] ?? null, 'user_id');
+        bot_site_user($botId, $userId);
+        $rows = query('SELECT o.nonce, o.gift, o.price, o.created_at, COALESCE(r.recipient_id, o.buyer_id) AS recipient_id FROM lchat_gift_orders o LEFT JOIN lchat_gift_recipients r ON r.nonce = o.nonce WHERE COALESCE(r.recipient_id, o.buyer_id) = ? ORDER BY o.created_at DESC', [$userId])->fetchAll();
+        bot_result(['gifts' => $rows]);
     }
     bot_error(404, 'Метод Bot API не найден.');
 } catch (DomainException $e) {

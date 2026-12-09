@@ -20,6 +20,8 @@ function bot_creator_install(): void {
     }
 }
 
+bot_creator_tickets_install();
+
 function bot_creator_id(): int {
     return (int)(one('SELECT user_id FROM system_bots WHERE code = ?', ['botcreator'])['user_id'] ?? 0);
 }
@@ -69,6 +71,41 @@ function bot_creator_answer(int $uid, string $body): string {
         query('UPDATE users SET name = ? WHERE id = ?', [$name, $bot['bot_user_id']]);
         return 'Имя бота @' . strtolower($match[1]) . ' изменено на «' . $name . '».';
     }
+    if (preg_match('~^/grantTickets(?:@botcreator)?\s+@(\S+)\s+(-?\d+)~iD', $body, $m) || preg_match("~^/grantTickets(?:@botcreator)?\s+(\S+)\s+(-?\d+)~iD", $body, $m)) {
+        $bot = bot_creator_bot_for_ticket_command($uid, $m[1]);
+        if (!$bot) return 'Бот не найден или нет прав.';
+        $amount = (int)$m[2];
+        if ($amount <= 0) return 'Сумма должна быть больше 0.';
+        $botId = (int)$bot['bot_user_id'];
+        $before = (int)(rewards_wallet($botId)['tickets'] ?? 0);
+        transaction(static function () use ($uid, $botId, $amount, $before): void {
+            query('UPDATE lchat_wallets SET tickets = tickets + ? WHERE user_id = ? AND tickets <= ?', [$amount, $botId, 1000000000 - $amount]);
+            $after = (int)(rewards_wallet($botId)['tickets'] ?? 0);
+            query('INSERT INTO bot_ticket_log (actor_id, bot_user_id, action, amount, balance_before, balance_after, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)', [$uid, $botId, 'grant', $amount, $before, $after, stamp()]);
+        });
+        return 'Выдано ' . $amount . ' тикетов боту @' . $bot['username'] . '.';
+    }
+    if (preg_match('~^/setBalance(?:@botcreator)?\s+@(\S+)\s+(-?\d+)~iD', $body, $m) || preg_match("~^/setBalance(?:@botcreator)?\s+(\S+)\s+(-?\d+)~iD", $body, $m)) {
+        $bot = bot_creator_bot_for_ticket_command($uid, $m[1]);
+        if (!$bot) return 'Бот не найден или нет прав.';
+        $amount = (int)$m[2];
+        if ($amount < 0) return 'Баланс не может быть отрицательным.';
+        $botId = (int)$bot['bot_user_id'];
+        $before = (int)(rewards_wallet($botId)['tickets'] ?? 0);
+        transaction(static function () use ($uid, $botId, $amount, $before): void {
+            if (!one('SELECT user_id FROM lchat_wallets WHERE user_id = ?', [$botId])) query('INSERT INTO lchat_wallets (user_id,tickets,verified) VALUES (?,0,0)', [$botId]);
+            query('UPDATE lchat_wallets SET tickets = ? WHERE user_id = ?', [$amount, $botId]);
+            query('INSERT INTO bot_ticket_log (actor_id, bot_user_id, action, amount, balance_before, balance_after, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)', [$uid, $botId, 'set', $amount, $before, $amount, stamp()]);
+        });
+        return 'Баланс бота @' . $bot['username'] . ' установлен: ' . $amount . ' тикетов.';
+    }
+    if (preg_match('~^/balance(?:@botcreator)?\s+@?(\S+)~iD', $body, $m)) {
+        $bot = bot_creator_bot_for_ticket_command($uid, $m[1]);
+        if (!$bot) return 'Бот не найден или нет прав.';
+        $botId = (int)$bot['bot_user_id'];
+        $bal = (int)(rewards_wallet($botId)['tickets'] ?? 0);
+        return 'Баланс бота @' . $bot['username'] . ': ' . $bal . ' тикетов.';
+    }
     $state = one('SELECT stage, draft_name FROM bot_creator_sessions WHERE user_id = ?', [$uid]);
     if ($state && str_starts_with($body, '/')) return 'Сейчас создаётся бот. Отправьте запрошенное значение или /cancel.';
     if (($state['stage'] ?? '') === 'name') {
@@ -95,6 +132,23 @@ function bot_creator_answer(int $uid, string $body): string {
     }
     if ($command === '') return bot_creator_help();
     return 'Неизвестная команда. Напишите /help, /newbot или /newaibot.';
+}
+
+function bot_creator_tickets_install(): void {
+    $mysql = db()->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
+    $id = $mysql ? 'INTEGER PRIMARY KEY AUTO_INCREMENT' : 'INTEGER PRIMARY KEY AUTOINCREMENT';
+    $suffix = $mysql ? ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4' : '';
+    db()->exec("CREATE TABLE IF NOT EXISTS bot_ticket_log (id $id, actor_id INTEGER NOT NULL, bot_user_id INTEGER NOT NULL, action VARCHAR(20) NOT NULL, amount INTEGER NOT NULL, balance_before INTEGER NOT NULL DEFAULT 0, balance_after INTEGER NOT NULL DEFAULT 0, created_at DATETIME NOT NULL, FOREIGN KEY(actor_id) REFERENCES users(id), FOREIGN KEY(bot_user_id) REFERENCES users(id))$suffix");
+}
+
+function bot_creator_bot_for_ticket_command(int $actorId, string $username): ?array {
+    $username = strtolower(ltrim(trim($username), '@'));
+    if (!preg_match('/^[a-z][a-z0-9_]{2,31}$/D', $username)) return null;
+    $bot = one('SELECT b.bot_user_id, b.owner_user_id, u.username, u.name FROM bot_accounts b JOIN users u ON u.id = b.bot_user_id WHERE u.username = ?', [$username]);
+    if (!$bot) return null;
+    $ownerId = (int)$bot['owner_user_id'];
+    if ($ownerId !== $actorId && !service_is_admin(['id' => $actorId])) return null;
+    return $bot;
 }
 
 function bot_creator_process(int $chatId, int $senderId, int $messageId, string $body): void {

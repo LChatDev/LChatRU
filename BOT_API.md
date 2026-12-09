@@ -1,6 +1,6 @@
 # LChat Bot API
 
-Публичная HTML-документация для хостинга: `https://your-domain.example/docs.php`.
+Публичная HTML-документация для хостинга: `https://chat.lbs.su/docs.php`.
 
 В мессенджере найдите `@BotCreator` или нажмите **🤖 Мои боты → Написать @BotCreator**. Команда `/newbot` пошагово спрашивает имя и логин и выдаёт API-токен. `/mybots` показывает ваших ботов; `/token @имябота` выпускает новый токен и сразу отключает старый; `/setname @имябота Новое имя` меняет имя; `/cancel` отменяет создание.
 
@@ -8,7 +8,7 @@ Bot API работает на том же PHP-хостинге, что и сай
 
 Откройте личный чат с ботом или добавьте его в свою группу/канал через «Мои боты». Бот получает только сообщения чатов, в которых состоит, и только после вступления. Участники видят отправителя как отдельный аккаунт бота.
 
-Основной путь: `https://your-domain.example/bot<TOKEN>/<METHOD>`. Если хостинг не применяет правила `.htaccess`, используйте `https://your-domain.example/bot-api.php?token=<TOKEN>&method=<METHOD>`. Для уменьшения попадания токена в URL и журналы запросов можно передать `Authorization: Bearer <TOKEN>` и указать только `?method=<METHOD>`.
+Основной путь: `https://chat.lbs.su/bot<TOKEN>/<METHOD>`. Если хостинг не применяет правила `.htaccess`, используйте `https://chat.lbs.su/bot-api.php?token=<TOKEN>&method=<METHOD>`. Для уменьшения попадания токена в URL и журналы запросов можно передать `Authorization: Bearer <TOKEN>` и указать только `?method=<METHOD>`.
 
 Ответ всегда JSON: `{"ok":true,"result":...}` или `{"ok":false,"error_code":400,"description":"..."}`. Текстовые методы принимают JSON или обычные поля формы. Токен храните как пароль; не вставляйте его в клиентский JavaScript или публичную страницу.
 
@@ -25,6 +25,11 @@ Bot API работает на том же PHP-хостинге, что и сай
 | `getMessage` | GET | `chat_id, message_id` | Прочитать сообщение после вступления бота. |
 | `setMessageReaction` | POST | `chat_id, message_id, emoji` | Поставить 👍 ❤️ 😂 😮 😢 или 👏. Значение null убирает реакцию. |
 | `editMessageCaption` | POST | `chat_id, message_id, caption` | Изменить подпись к медиа бота. До 1024 символов. Пустая строка очищает подпись. |
+| `setMyCommands` | POST | `commands` — массив `{command, description}` | Установить список команд бота (до 100). |
+| `getMyCommands` | GET | — | Текущий список команд бота. |
+| `deleteMyCommands` | POST | — | Удалить все команды бота. |
+| `leaveChat` | POST | `chat_id` | Покинуть групповой чат или канал. |
+| `forwardMessage` | POST | `chat_id`, `from_chat_id`, `message_id` | Переслать сообщение из одного чата в другой. |
 | `setWebhook` / `deleteWebhook` | POST | `url`, необязательные `secret_token`, `drop_pending_updates` | Включить или отключить HTTPS-вебхук |
 | `getWebhookInfo` | GET | — | Адрес, число ожидающих событий и последняя ошибка |
 | `sendMessage` | POST | `chat_id`, `text`, необязательные `reply_to_message_id`, `reply_markup` | Отправленное сообщение, inline-кнопки или обычная клавиатура |
@@ -34,6 +39,46 @@ Bot API работает на том же PHP-хостинге, что и сай
 | `editMessageReplyMarkup` | POST | `chat_id`, `message_id`, `reply_markup` | Изменённые inline-кнопки |
 | `answerCallbackQuery` | POST | `callback_query_id`, необязательный `text` | Ответ на нажатие кнопки |
 | `deleteMessage` | POST | `chat_id`, `message_id` | `true`; только собственное сообщение бота |
+| `createTemporarySite` | POST | `owner_user_id`, `name`, объект `files` | Публичная HTTPS-ссылка на 10 минут |
+| `getTemporarySites` | GET | `owner_user_id` | Активные временные сайты пользователя этого бота |
+| `deleteTemporarySite` | POST | `owner_user_id`, `site_id` | Удаляет временный сайт раньше срока |
+| `getSitePermission` | GET | `owner_user_id` | Разрешение конкретному боту и текущий постоянный сайт |
+| `requestSitePermission` | POST | `owner_user_id` | Запрос разрешения через системного бота `@service` |
+| `publishPermanentSite` | POST | `owner_user_id`, `name`, объект `files` | Создать или обновить сайт /sites/USERNAME/ |
+| `getBotBalance` | GET | — | Баланс тикетов бота |
+| `getTransactionLog` | GET | `limit` | Журнал операций подарков |
+| `getPremiumStatus` | GET | `user_id` | Статус Premium пользователя |
+| `getPremiumPrice` | GET | — | Цена Premium (400 тикетов) |
+| `purchasePremium` | POST | `user_id` | Списать 400 тикетов и выдать Premium |
+| `giftPremium` | POST | `buyer_id`, `recipient_id` | Подарить Premium за 400 тикетов |
+| `sendGift` | POST | `gift`, необязательно `recipient`, `nonce` | Отправить подарок |
+| `getAvailableGifts` | GET | — | Каталог подарков |
+| `getUserGifts` | GET | `user_id` | Подарки пользователя |
+
+## Временные сайты ботов
+
+`createTemporarySite` принимает до 20 UTF-8 файлов общим размером до 1 МиБ.
+Поддерживаются HTML, CSS, JavaScript, JSON, TXT, SVG и безопасные PHP-шаблоны.
+Проект должен содержать `index.html` или `index.php`. Ссылка имеет вид
+`https://chat.lbs.su/apis/bots/pages/temps/sites/30_СЛУЧАЙНЫХ_СИМВОЛОВ/` и
+автоматически перестаёт работать через 600 секунд. Количество последовательных
+публикаций не ограничено стандартной квотой; общие ограничения частоты Bot API
+продолжают защищать сервер от перегрузки.
+
+PHP не исполняется как произвольный серверный код. Разрешены только безопасные
+выражения `<?= date('Y-m-d H:i:s') ?>` и экранированное чтение GET-параметра,
+например `<?= $_GET['name'] ?? 'Guest' ?>`. Файловая система, сеть, база данных и
+системные команды недоступны. HTML запускается с CSP sandbox без доступа к cookie
+LChat и без сетевых запросов.
+
+## Постоянные сайты
+
+Любой бот может вызвать `requestSitePermission`. Пользователь получит сообщение
+от `@service` и разрешит именно этому боту создавать сайт командой
+`/allow sitecreator`. После этого `publishPermanentSite` принимает тот же объект
+`files`, что временная публикация. У пользователя может быть только один сайт,
+но разрешённый бот может обновлять его без ограничения срока действия. Владелец
+может загрузить собственные файлы, открыть или удалить сайт в настройках LChat.
 
 `getUpdates` использует короткий опрос и несовместим с одновременно активным вебхуком. Установка `setWebhook` требует публичный HTTPS-домен на порту 443 или 8443 и PHP-расширение `curl`; доставка проверяет TLS и IP адрес. После входящего запроса LChat пробует отправить ожидающие события. Для надежных повторов при простое сайта запустите `php tools/bot-webhook-worker.php` по расписанию. Если у хостинга нет cron, события будут повторяться только после следующего запроса. Параметр `drop_pending_updates` удаляет ожидающие события лишь при значении `true`, `1`, `yes` или `on`.
 
@@ -50,9 +95,9 @@ Bot API работает на том же PHP-хостинге, что и сай
 ## Пример
 
 ```bash
-curl -H "Authorization: Bearer ВАШ_ТОКЕН" "https://your-domain.example/bot-api.php?method=getMe"
-curl -H "Authorization: Bearer ВАШ_ТОКЕН" "https://your-domain.example/bot-api.php?method=getUpdates&offset=0"
-curl -X POST -H "Authorization: Bearer ВАШ_ТОКЕН" -H "Content-Type: application/json" -d '{"chat_id":123,"text":"Привет!"}' "https://your-domain.example/bot-api.php?method=sendMessage"
+curl -H "Authorization: Bearer ВАШ_ТОКЕН" "https://chat.lbs.su/bot-api.php?method=getMe"
+curl -H "Authorization: Bearer ВАШ_ТОКЕН" "https://chat.lbs.su/bot-api.php?method=getUpdates&offset=0"
+curl -X POST -H "Authorization: Bearer ВАШ_ТОКЕН" -H "Content-Type: application/json" -d '{"chat_id":123,"text":"Привет!"}' "https://chat.lbs.su/bot-api.php?method=sendMessage"
 ```
 
 `chat_id` берите из `message.chat.id` ответа `getUpdates` или результата `getChat`. Запускайте опрос с паузой между запросами и сохраняйте последний offset на стороне своего бота.
