@@ -12,8 +12,7 @@ try {
     $uid = (int)$owner['id'];
     if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         $bots = query('SELECT b.bot_user_id AS id, u.username, u.name, b.created_at FROM bot_accounts b JOIN users u ON u.id = b.bot_user_id WHERE b.owner_user_id = ? ORDER BY b.bot_user_id DESC', [$uid])->fetchAll();
-        $aiBot = one('SELECT id FROM users WHERE LOWER(username) = ?', ['aibot']);
-        result(['bots' => $bots, 'creator_id' => bot_creator_id(), 'aibot_id' => (int)($aiBot['id'] ?? 0)]);
+        result(['bots' => $bots, 'creator_id' => bot_creator_id()]);
     }
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') fail(405, 'Используйте GET или POST.');
     if (!hash_equals($ctx['csrf'], $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '')) fail(403, 'Обновите страницу и повторите действие.');

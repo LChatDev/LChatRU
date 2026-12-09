@@ -62,7 +62,6 @@
     const data = await request();
     modal('Мои боты', body => {
       body.append(node('p','muted small','Создайте бота и получите API-токен через @BotCreator или форму ниже. Боты получают сообщения в личном чате и группах.'));
-      if (data.aibot_id) body.append(button('✨ Открыть @AiBot','primary wide',async()=>{await startChat({id:data.aibot_id});const input=byId('message-input');if(input){input.value='/start';input.focus();}}));
       if (data.creator_id) body.append(button('Написать @BotCreator','primary wide',async()=>{await startChat({id:data.creator_id});const input=byId('message-input');if(input){input.value='/start';input.focus();}}));
       body.append(button('Документация Bot API','button subtle wide',()=>{window.location.href='docs.php';}));
       for (const bot of data.bots) {
