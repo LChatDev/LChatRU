@@ -47,11 +47,12 @@ Bot API работает на том же PHP-хостинге, что и сай
 | `publishPermanentSite` | POST | `owner_user_id`, `name`, объект `files` | Создать или обновить сайт /sites/USERNAME/ |
 | `getBotBalance` | GET | — | Баланс тикетов бота |
 | `getTransactionLog` | GET | `limit` | Журнал операций подарков |
-| `getPremiumStatus` | GET | `user_id` | Статус Premium пользователя |
-| `getPremiumPrice` | GET | — | Цена Premium (400 тикетов) |
-| `purchasePremium` | POST | `user_id` | Списать 400 тикетов и выдать Premium |
-| `giftPremium` | POST | `buyer_id`, `recipient_id` | Подарить Premium за 400 тикетов |
-| `sendGift` | POST | `gift`, необязательно `recipient`, `nonce` | Отправить подарок |
+| `getPremiumStatus` | GET | `user_id` | Пока возвращает 501: подписка ещё не подключена |
+| `getPremiumPrice` | GET | — | Плановая цена 400 тикетов, `available: false` |
+| `purchasePremium` | POST | — | Пока возвращает 501 без списания тикетов |
+| `giftPremium` | POST | — | Пока возвращает 501 без списания тикетов |
+| `sendGift` | POST | `gift`, `recipient`, `nonce` | Подарок доступному пользователю за тикеты бота |
+| `transferTickets` | POST | `user_id`, `amount`, `nonce` | Перевести тикеты бота доступному пользователю; повторный nonce не списывает повторно |
 | `getAvailableGifts` | GET | — | Каталог подарков |
 | `getUserGifts` | GET | `user_id` | Подарки пользователя |
 
@@ -109,3 +110,5 @@ GET /bot-api.php?method=getMessage&chat_id=123&message_id=456
 POST /bot-api.php?method=setMessageReaction
 {"chat_id":123,"message_id":456,"emoji":"👍"}
 ```
+
+Перевести собственные тикеты своему боту можно через `@BotCreator`: `/transferTickets @имябота 100`. Команды `/grantTickets` и `/setBalance` доступны только администрации. Premium пока не реализован: `verified` в кошельке не является подпиской.

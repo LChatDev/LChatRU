@@ -255,6 +255,70 @@ try {
         bot_result(array_map('bot_chat_info', $rows));
     }
 
+    if ($method === 'getBotBalance') {
+        $wallet = rewards_wallet($botId);
+        bot_result(['user_id' => $botId, 'tickets' => (int)$wallet['tickets'], 'verified' => (bool)$wallet['verified']]);
+    }
+    if ($method === 'getTransactionLog') {
+        $limit = min(100, bot_number($data['limit'] ?? 50, 'limit', 0));
+        $rows = query('SELECT nonce, buyer_id, gift, price, created_at FROM lchat_gift_orders WHERE buyer_id = ? ORDER BY created_at DESC LIMIT ' . $limit, [$botId])->fetchAll();
+        bot_result(['transactions' => $rows]);
+    }
+    if ($method === 'getPremiumStatus') {
+        bot_error(501, 'Premium ещё не подключён: статус подписки недоступен.');
+    }
+    if ($method === 'getPremiumPrice') bot_result(['price' => 400, 'currency' => 'tickets', 'available' => false]);
+    if (in_array($method, ['purchasePremium', 'giftPremium'], true)) {
+        bot_error(501, 'Premium ещё не подключён. Тикеты не списаны.');
+    }
+    if ($method === 'transferTickets') {
+        bot_limit($botId, 10, 60);
+        $recipientId = bot_number($data['user_id'] ?? null, 'user_id');
+        bot_site_user($botId, $recipientId);
+        $amount = bot_number($data['amount'] ?? null, 'amount');
+        if ($amount > 1000000) bot_error(400, 'Максимум 1000000 тикетов за перевод.');
+        $nonce = (string)($data['nonce'] ?? '');
+        if (!preg_match('/^[a-f0-9]{48}$/D', $nonce)) bot_error(400, 'Укажите nonce: 48 символов hex.');
+        $result = transaction(static function () use ($botId, $recipientId, $amount, $nonce): array {
+            query('UPDATE users SET name=name WHERE id=?', [$botId]);
+            $old = one('SELECT sender_id, recipient_id, amount FROM bot_ticket_transfers WHERE nonce=?', [$nonce]);
+            if ($old) {
+                if ((int)$old['sender_id'] !== $botId || (int)$old['recipient_id'] !== $recipientId || (int)$old['amount'] !== $amount) throw new DomainException('Nonce уже использован для другого перевода.');
+                return ['transferred' => false, 'recipient_id' => $recipientId, 'amount' => $amount];
+            }
+            $mysql = db()->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
+            if ($mysql) query('INSERT INTO lchat_wallets (user_id,tickets,verified) VALUES (?,0,0) ON DUPLICATE KEY UPDATE user_id=user_id', [$recipientId]);
+            else query('INSERT INTO lchat_wallets (user_id,tickets,verified) VALUES (?,0,0) ON CONFLICT(user_id) DO NOTHING', [$recipientId]);
+            if (query('UPDATE lchat_wallets SET tickets=tickets-? WHERE user_id=? AND tickets>=?', [$amount,$botId,$amount])->rowCount() !== 1) throw new DomainException('Недостаточно тикетов.');
+            query('UPDATE lchat_wallets SET tickets=tickets+? WHERE user_id=?', [$amount,$recipientId]);
+            query('INSERT INTO bot_ticket_transfers(nonce,sender_id,recipient_id,amount,created_at) VALUES (?,?,?,?,?)', [$nonce,$botId,$recipientId,$amount,stamp()]);
+            return ['transferred' => true, 'recipient_id' => $recipientId, 'amount' => $amount];
+        });
+        bot_result($result);
+    }
+    if ($method === 'sendGift') {
+        bot_limit($botId, 10, 60);
+        $gift = $data['gift'] ?? null;
+        $recipientName = $data['recipient'] ?? '';
+        $nonce = $data['nonce'] ?? null;
+        if (!is_string($gift) || !is_string($recipientName) || !is_string($nonce) || !preg_match('/^[a-f0-9]{48}$/D', $nonce)) bot_error(400, 'Укажите подарок, получателя и nonce (48 символов hex).');
+        $recipient = one('SELECT id FROM users WHERE username=?', [strtolower(ltrim(trim($recipientName),'@'))]);
+        if (!$recipient || (int)$recipient['id'] === $botId) bot_error(403, 'Укажите доступного пользователю бота получателя.');
+        bot_site_user($botId, (int)$recipient['id']);
+        $user = one('SELECT id, username FROM users WHERE id = ?', [$botId]);
+        $result = rewards_purchase($user, $gift, $recipientName, $nonce);
+        bot_result(['nonce' => $nonce, 'recipient_id' => (int)$result['id']]);
+    }
+    if ($method === 'getAvailableGifts') {
+        bot_result(rewards_catalog());
+    }
+    if ($method === 'getUserGifts') {
+        $userId = bot_number($data['user_id'] ?? null, 'user_id');
+        bot_site_user($botId, $userId);
+        $rows = query('SELECT o.nonce, o.gift, o.price, o.created_at, COALESCE(r.recipient_id, o.buyer_id) AS recipient_id FROM lchat_gift_orders o LEFT JOIN lchat_gift_recipients r ON r.nonce = o.nonce WHERE COALESCE(r.recipient_id, o.buyer_id) = ? ORDER BY o.created_at DESC', [$userId])->fetchAll();
+        bot_result(['gifts' => $rows]);
+    }
+
     $chatId = bot_number($data['chat_id'] ?? null, 'chat_id');
     $chat = bot_chat($chatId, $botId);
     if($chat['kind']==='group' && in_array($method,['sendMessage','sendDocument','sendPhoto','sendAudio','sendVideo','sendVoice','sendAnimation','editMessageText','editMessageCaption'],true) && ($error=tools_write_error($chatId,$botId)))bot_error(403,$error);
@@ -619,73 +683,6 @@ try {
             }
         }
         bot_result(['total_count' => count($photos), 'photos' => [$photos]]);
-    }
-    if ($method === 'getBotBalance') {
-        bot_limit($botId, 1, 60);
-        $wallet = rewards_wallet($botId);
-        bot_result(['user_id' => $botId, 'tickets' => (int)$wallet['tickets'], 'verified' => (bool)$wallet['verified']]);
-    }
-    if ($method === 'getTransactionLog') {
-        bot_limit($botId, 1, 60);
-        $limit = min(100, bot_number($data['limit'] ?? 50, 'limit', 0));
-        $rows = query('SELECT nonce, buyer_id, gift, price, created_at FROM lchat_gift_orders WHERE buyer_id = ? ORDER BY created_at DESC LIMIT ' . $limit, [$botId])->fetchAll();
-        bot_result(['transactions' => $rows]);
-    }
-    if ($method === 'getPremiumStatus') {
-        bot_limit($botId, 1, 60);
-        $userId = bot_number($data['user_id'] ?? null, 'user_id');
-        bot_site_user($botId, $userId);
-        $wallet = rewards_wallet($userId);
-        bot_result(['user_id' => $userId, 'premium' => (bool)($wallet['verified'] ?? 0), 'tickets' => (int)($wallet['tickets'] ?? 0)]);
-    }
-    if ($method === 'getPremiumPrice') {
-        bot_limit($botId, 1, 60);
-        bot_result(['price' => 400, 'currency' => 'tickets']);
-    }
-    if ($method === 'purchasePremium') {
-        bot_limit($botId, 1, 60);
-        $userId = bot_number($data['user_id'] ?? null, 'user_id');
-        bot_site_user($botId, $userId);
-        transaction(static function () use ($userId): void {
-            query('INSERT INTO lchat_wallets (user_id, tickets, verified) VALUES (?, 0, 0) ON CONFLICT(user_id) DO NOTHING', [$userId]);
-            if (query('UPDATE lchat_wallets SET tickets = tickets - 400, verified = 1 WHERE user_id = ? AND tickets >= 400', [$userId])->rowCount() !== 1) throw new DomainException('Недостаточно тикетов.');
-        });
-        bot_result(['user_id' => $userId, 'premium' => true]);
-    }
-    if ($method === 'giftPremium') {
-        bot_limit($botId, 1, 60);
-        $buyerId = bot_number($data['buyer_id'] ?? $botId, 'buyer_id');
-        $recipientId = bot_number($data['recipient_id'] ?? null, 'recipient_id');
-        if ($buyerId !== $botId) bot_site_user($botId, $buyerId);
-        bot_site_user($botId, $recipientId);
-        transaction(static function () use ($buyerId, $recipientId): void {
-            query('INSERT INTO lchat_wallets (user_id, tickets, verified) VALUES (?, 0, 0) ON CONFLICT(user_id) DO NOTHING', [$buyerId]);
-            query('INSERT INTO lchat_wallets (user_id, tickets, verified) VALUES (?, 0, 0) ON CONFLICT(user_id) DO NOTHING', [$recipientId]);
-            if (query('UPDATE lchat_wallets SET tickets = tickets - 400 WHERE user_id = ? AND tickets >= 400', [$buyerId])->rowCount() !== 1) throw new DomainException('Недостаточно тикетов.');
-            query('UPDATE lchat_wallets SET verified = 1 WHERE user_id = ?', [$recipientId]);
-        });
-        bot_result(['buyer_id' => $buyerId, 'recipient_id' => $recipientId, 'premium' => true]);
-    }
-    if ($method === 'sendGift') {
-        bot_limit($botId, 1, 60);
-        $gift = (string)($data['gift'] ?? '');
-        $recipientName = (string)($data['recipient'] ?? '');
-        $nonce = (string)($data['nonce'] ?? bin2hex(random_bytes(24)));
-        if (!preg_match('/^[a-f0-9]{48}$/D', $nonce)) $nonce = str_pad($nonce, 48, '0');
-        $user = one('SELECT id, username FROM users WHERE id = ?', [$botId]);
-        $recipient = rewards_purchase($user, $gift, $recipientName, $nonce);
-        bot_result(['nonce' => $nonce, 'recipient_id' => (int)$recipient['id']]);
-    }
-    if ($method === 'getAvailableGifts') {
-        bot_limit($botId, 1, 60);
-        bot_result(rewards_catalog());
-    }
-    if ($method === 'getUserGifts') {
-        bot_limit($botId, 1, 60);
-        $userId = bot_number($data['user_id'] ?? null, 'user_id');
-        bot_site_user($botId, $userId);
-        $rows = query('SELECT o.nonce, o.gift, o.price, o.created_at, COALESCE(r.recipient_id, o.buyer_id) AS recipient_id FROM lchat_gift_orders o LEFT JOIN lchat_gift_recipients r ON r.nonce = o.nonce WHERE COALESCE(r.recipient_id, o.buyer_id) = ? ORDER BY o.created_at DESC', [$userId])->fetchAll();
-        bot_result(['gifts' => $rows]);
     }
     bot_error(404, 'Метод Bot API не найден.');
 } catch (DomainException $e) {
