@@ -259,16 +259,18 @@ try {
             (SELECT COUNT(*) FROM messages WHERE chat_id = c.id AND id > m.last_read AND user_id <> ?) AS unread,
             (SELECT COUNT(*) FROM members WHERE chat_id = c.id) AS member_count
             FROM chats c JOIN members m ON m.chat_id = c.id LEFT JOIN messages latest ON latest.id = (SELECT MAX(id) FROM messages WHERE chat_id = c.id) WHERE m.user_id = ? ORDER BY COALESCE(latest.created_at, c.created_at) DESC, c.id DESC", [$uid, $uid, $uid])->fetchAll();
-        foreach ($chats as &$c) {
+        foreach ($chats as $index => &$c) {
             $c['last_message'] = message_read($c['last_message'], true);
             $preferences = one('SELECT folder, is_pinned FROM chat_preferences WHERE user_id = ? AND chat_id = ?', [$uid, $c['id']]);
             $c['folder'] = $preferences['folder'] ?? '';
             $c['is_pinned'] = (bool)($preferences['is_pinned'] ?? false);
             if ($c['kind'] === 'direct') {
                 $p = one('SELECT u.id, u.name, u.username, u.last_seen, COALESCE(w.verified,0) AS verified FROM users u JOIN members m ON m.user_id = u.id LEFT JOIN lchat_wallets w ON w.user_id=u.id WHERE m.chat_id = ? AND u.id <> ?', [$c['id'], $uid]);
+                if (!$p) { unset($chats[$index]); continue; }
                 $c['title'] = $p['name']; $c['peer'] = user_call_flags([$p])[0];
             }
         } unset($c);
+        $chats = array_values($chats);
         $organizer=[];foreach(query('SELECT chat_id,pinned,folder_id FROM chat_organizer WHERE user_id=?',[$uid])->fetchAll() as $pref)$organizer[(int)$pref['chat_id']]=$pref;
         $grants=[];foreach(query('SELECT * FROM group_grants WHERE user_id=?',[$uid])->fetchAll() as $g)$grants[(int)$g['chat_id']]=$g;
         foreach($chats as $i=>&$c){$pref=$organizer[(int)$c['id']]??[];$c['pinned']=(int)($pref['pinned']??0);$c['folder_id']=$pref['folder_id']??null;$c['_order']=$i;$c['can_delete_messages']=$c['kind']==='group'&&($c['role']==='owner'||!empty($grants[(int)$c['id']]['can_delete']));}unset($c);
